@@ -620,7 +620,6 @@ export function computeReportStats(
       ? configuredCategories
       : PRODUCT_CATEGORIES;
   for (const cat of baseCats) registerCat(cat);
-  for (const p of products) registerCat(p.category);
 
   const categoryTotals = new Map<ProductCategory, { revenue: number; profit: number }>();
   for (const cat of categoryOrder) {

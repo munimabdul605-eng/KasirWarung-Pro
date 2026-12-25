@@ -115,9 +115,8 @@ export function PosView({
       out.push(clean);
     };
     for (const c of settings.categories) addCat(c);
-    for (const p of products) addCat(p.category);
     return out;
-  }, [settings.categories, products]);
+  }, [settings.categories]);
 
   useEffect(() => {
     if (selectedCategory !== 'Semua' && !categories.includes(selectedCategory)) {

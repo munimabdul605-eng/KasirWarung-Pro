@@ -496,7 +496,7 @@ test('computeReportStats: aggregates custom Coffee Shop categories', () => {
 
   const stats = computeReportStats(
     [tx],
-    [latte, croissant],
+    [...SEED_PRODUCTS, latte, croissant],
     [],
     'today',
     now,
