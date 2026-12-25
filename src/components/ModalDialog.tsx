@@ -108,17 +108,17 @@ export function ModalDialog({
       aria-labelledby={titleId}
       {...closedByProp}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-900/10 dark:border-white/10">
-        <h1 id={titleId} className="text-base font-bold tracking-tight">
+      <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-black/[0.06] dark:border-white/10">
+        <h1 id={titleId} className="text-base font-extrabold tracking-tight text-[#09090B] dark:text-white">
           {title}
         </h1>
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-900/10 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] hover:bg-zinc-200 dark:hover:bg-white/15 text-[#09090B] dark:text-zinc-100 cursor-pointer"
           aria-label="Tutup dialog"
           onClick={() => dialogRef.current?.close()}
         >
-          <X size={18} />
+          <X size={17} />
         </button>
       </div>
       <div className="p-4 overflow-y-auto">{open ? children : null}</div>

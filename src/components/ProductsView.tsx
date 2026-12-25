@@ -406,8 +406,10 @@ export function ProductsView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight">Produk &amp; Stok</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          <h1 className="text-xl font-extrabold tracking-tight text-[#09090B] dark:text-white">
+            Produk &amp; Stok
+          </h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
             {products.length} barang terdaftar • Foto terkompresi lokal
           </p>
         </div>
@@ -416,7 +418,7 @@ export function ProductsView({
             <button
               type="button"
               disabled={Boolean(syncProgress)}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#151A22] text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] hover:bg-zinc-200/80 dark:hover:bg-white/10 text-[#09090B] dark:text-white text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
               onClick={() => void handleSyncOfficialPhotos()}
             >
               <RefreshCw
@@ -430,7 +432,7 @@ export function ProductsView({
           ) : null}
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
             onClick={() => {
               setForm(emptyProductForm('', settings.categories[0] || 'Sembako'));
               setFormOpen(true);
@@ -445,11 +447,11 @@ export function ProductsView({
         <div className="relative flex-1 min-w-[220px]">
           <Search
             size={17}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
           />
           <input
             type="search"
-            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] text-sm"
+            className="w-full min-h-[44px] pl-11 pr-4 rounded-full border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#16161A] text-sm"
             placeholder="Cari nama atau barcode barang..."
             aria-label="Cari produk"
             value={search}
@@ -459,10 +461,10 @@ export function ProductsView({
         <button
           type="button"
           aria-pressed={lowStockOnly}
-          className={`inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border text-xs font-bold cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-xs font-bold cursor-pointer transition-colors ${
             lowStockOnly
-              ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
-              : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
+              ? 'bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/20 dark:text-amber-300'
+              : 'bg-[#F4F5F7] dark:bg-[#16161A] text-zinc-700 dark:text-zinc-300'
           }`}
           onClick={() => setLowStockOnly((v) => !v)}
         >
@@ -471,7 +473,7 @@ export function ProductsView({
       </div>
 
       {filteredProducts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#151A22] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
           <Package size={32} className="mx-auto mb-2 opacity-60" />
           Tidak ada produk sesuai filter.
         </div>
@@ -482,10 +484,10 @@ export function ProductsView({
             return (
               <article
                 key={p.id}
-                className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-3.5 shadow-xs space-y-3"
+                className="rounded-[22px] bg-[#F4F5F7] dark:bg-[#16161A] p-3.5 space-y-3"
               >
                 <div className="flex items-start gap-3">
-                  <div className="h-16 w-20 rounded-xl product-stage p-1.5 shrink-0">
+                  <div className="h-16 w-20 rounded-[14px] product-stage p-1.5 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                     <img
                       src={p.imageUrl}
                       alt={p.name}
@@ -495,58 +497,58 @@ export function ProductsView({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-[#E8F1FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300 text-[10px] font-bold">
                           {p.category}
                         </span>
-                        <h2 className="text-sm font-extrabold leading-snug">
+                        <h2 className="mt-1 text-sm font-extrabold text-[#09090B] dark:text-white leading-snug">
                           {p.name}
                         </h2>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 ${
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0 ${
                           p.stock <= 0
-                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                            ? 'bg-[#FEE2E2] text-[#DC2626] dark:bg-rose-500/20 dark:text-rose-300'
                             : isLow
-                              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              ? 'bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/20 dark:text-amber-300'
+                              : 'bg-[#E6F9EE] text-[#15803D] dark:bg-emerald-500/20 dark:text-emerald-300'
                         }`}
                       >
                         {formatNumber(p.stock)} {p.unit}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums mt-0.5">
                       Barcode: {p.barcode || '-'}
                     </p>
                   </div>
                 </div>
 
                 <div
-                  className={`grid gap-2 pt-2 border-t border-slate-900/10 dark:border-white/10 text-xs tabular-nums ${
+                  className={`rounded-[16px] bg-white dark:bg-[#1F1F24] p-2.5 grid gap-2 text-xs tabular-nums ${
                     settings.features.wholesale ? 'grid-cols-4' : 'grid-cols-2'
                   }`}
                 >
                   <div>
-                    <span className="block text-[10px] text-slate-400">Modal</span>
+                    <span className="block text-[10px] text-zinc-400">Modal</span>
                     <span className="font-semibold">{formatRupiah(p.costPrice)}</span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-slate-400">
+                    <span className="block text-[10px] text-zinc-400">
                       {settings.features.wholesale ? 'Ecer' : 'Harga Jual'}
                     </span>
-                    <strong className="text-slate-950 dark:text-white">
+                    <strong className="text-[#09090B] dark:text-white">
                       {formatRupiah(p.retailPrice)}
                     </strong>
                   </div>
                   {settings.features.wholesale ? (
                     <>
                       <div>
-                        <span className="block text-[10px] text-slate-400">
+                        <span className="block text-[10px] text-zinc-400">
                           Grosir (&ge;{p.wholesaleMin})
                         </span>
                         <span className="font-bold">{formatRupiah(p.wholesalePrice)}</span>
                       </div>
                       <div>
-                        <span className="block text-[10px] text-slate-400">
+                        <span className="block text-[10px] text-zinc-400">
                           {p.packUnitName} ({p.packSize})
                         </span>
                         <span className="font-bold">{formatRupiah(p.packPrice)}</span>
@@ -558,7 +560,7 @@ export function ProductsView({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="min-h-[36px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-extrabold cursor-pointer tabular-nums"
+                    className="min-h-[36px] px-3.5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-xs font-extrabold cursor-pointer tabular-nums"
                     onClick={() =>
                       void onAdjustStock(p.id, 10).then(() =>
                         onNotify(`Stok ${p.name} ditambah +10 ${p.unit}.`)
@@ -569,7 +571,7 @@ export function ProductsView({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-xl border border-slate-900/10 dark:border-white/10 text-xs font-bold hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[36px] px-3.5 rounded-full bg-white dark:bg-[#1F1F24] text-xs font-bold hover:bg-zinc-200/70 dark:hover:bg-white/10 cursor-pointer"
                     onClick={() => {
                       setForm(productToForm(p));
                       setFormOpen(true);
@@ -579,7 +581,7 @@ export function ProductsView({
                   </button>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-xl border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-500/10 cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[36px] px-3.5 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold hover:bg-[#FEE2E2] cursor-pointer"
                     onClick={() => setDeleteTarget(p)}
                   >
                     <Trash2 size={13} /> Hapus
@@ -601,7 +603,7 @@ export function ProductsView({
       >
         <form ref={formRef} onSubmit={handleSubmitForm} noValidate className="space-y-3.5">
           <div className="flex items-center gap-3">
-            <div className="h-20 w-24 rounded-xl product-stage p-1.5 border border-slate-900/10 shrink-0">
+            <div className="h-20 w-24 rounded-[16px] product-stage p-1.5 border border-black/[0.08] dark:border-white/10 shrink-0">
               <img
                 src={form.imageUrl}
                 alt="Preview produk"
@@ -612,14 +614,14 @@ export function ProductsView({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] text-xs font-bold cursor-pointer"
                   onClick={() => cameraPhotoInputRef.current?.click()}
                 >
                   <Camera size={15} /> Foto Kamera
                 </button>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] text-xs font-bold cursor-pointer"
                   onClick={() => photoInputRef.current?.click()}
                 >
                   <ImagePlus size={15} /> Unggah Foto
@@ -627,13 +629,13 @@ export function ProductsView({
                 <button
                   type="button"
                   disabled={removingBg}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-blue-600/30 bg-[#EFF6FF]/70 dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#E8F1FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300 text-xs font-bold cursor-pointer disabled:opacity-50"
                   onClick={() => void handleRemoveBg()}
                 >
                   <Eraser size={15} /> {removingBg ? 'Memproses...' : 'Hapus BG (PNG)'}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 Kompres otomatis 260px; Hapus BG cocok untuk latar polos/terang.
               </p>
               <input
@@ -663,14 +665,14 @@ export function ProductsView({
                 <input
                   id="prod-barcode"
                   type="text"
-                  className="flex-1 min-w-[160px] min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                  className="flex-1 min-w-[160px] min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   placeholder="899..."
                   value={form.barcode}
                   onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
                 />
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3.5 rounded-full bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] text-xs font-bold cursor-pointer"
                   onClick={() => setScannerOpen(true)}
                 >
                   <Camera size={15} /> Scan
@@ -678,7 +680,7 @@ export function ProductsView({
                 <button
                   type="button"
                   disabled={checkingBarcode}
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] text-xs font-bold cursor-pointer disabled:opacity-50"
                   onClick={() => void handleLookupBarcode()}
                 >
                   <Globe size={15} /> {checkingBarcode ? 'Mencari...' : 'Cek Barcode'}
@@ -698,7 +700,7 @@ export function ProductsView({
                 required
                 minLength={2}
                 data-error="prod-name-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm"
                 placeholder="Contoh: Beras Ramos 1kg"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -714,7 +716,7 @@ export function ProductsView({
               </label>
               <select
                 id="prod-cat"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm"
                 value={form.category}
                 onChange={(e) =>
                   setForm((f) => ({
@@ -744,7 +746,7 @@ export function ProductsView({
                 type="text"
                 required
                 data-error="prod-unit-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm"
                 value={form.unit}
                 onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
               />
@@ -763,7 +765,7 @@ export function ProductsView({
                 required
                 min="0"
                 data-error="prod-cost-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                 value={form.costPrice}
                 onChange={(e) => setForm((f) => ({ ...f, costPrice: e.target.value }))}
               />
@@ -782,7 +784,7 @@ export function ProductsView({
                 required
                 min="1"
                 data-error="prod-retail-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                 value={form.retailPrice}
                 onChange={(e) => setForm((f) => ({ ...f, retailPrice: e.target.value }))}
               />
@@ -801,7 +803,7 @@ export function ProductsView({
                 required
                 step="any"
                 data-error="prod-stock-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                 value={form.stock}
                 onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
               />
@@ -821,7 +823,7 @@ export function ProductsView({
                   id="prod-ws-price"
                   type="number"
                   min="0"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   value={form.wholesalePrice}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, wholesalePrice: e.target.value }))
@@ -837,7 +839,7 @@ export function ProductsView({
                   type="number"
                   min="1"
                   step="any"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   value={form.wholesaleMin}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, wholesaleMin: e.target.value }))
@@ -852,7 +854,7 @@ export function ProductsView({
                   id="prod-pack-name"
                   type="text"
                   placeholder="Dus / Renteng"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm"
                   value={form.packUnitName}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, packUnitName: e.target.value }))
@@ -868,7 +870,7 @@ export function ProductsView({
                   type="number"
                   min="1"
                   step="any"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   value={form.packSize}
                   onChange={(e) => setForm((f) => ({ ...f, packSize: e.target.value }))}
                 />
@@ -881,7 +883,7 @@ export function ProductsView({
                   id="prod-pack-price"
                   type="number"
                   min="0"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   value={form.packPrice}
                   onChange={(e) => setForm((f) => ({ ...f, packPrice: e.target.value }))}
                 />
@@ -892,7 +894,7 @@ export function ProductsView({
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              className="min-h-[42px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 text-sm font-semibold cursor-pointer"
+              className="min-h-[42px] px-4 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm font-semibold cursor-pointer"
               onClick={() => setFormOpen(false)}
             >
               Batal
@@ -900,7 +902,7 @@ export function ProductsView({
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[42px] px-5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+              className="min-h-[42px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
             >
               {saving ? 'Menyimpan...' : 'Simpan Barang'}
             </button>
@@ -935,14 +937,14 @@ export function ProductsView({
               <button
                 type="button"
                 autoFocus
-                className="min-h-[42px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 text-sm font-semibold cursor-pointer"
+                className="min-h-[42px] px-4 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm font-semibold cursor-pointer"
                 onClick={() => setDeleteTarget(null)}
               >
                 Batal
               </button>
               <button
                 type="button"
-                className="min-h-[42px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+                className="min-h-[42px] px-5 rounded-full bg-[#DC2626] hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
                 onClick={async () => {
                   const name = deleteTarget.name;
                   await onDeleteProduct(deleteTarget.id);

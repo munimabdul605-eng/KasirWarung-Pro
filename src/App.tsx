@@ -202,10 +202,12 @@ export function App() {
 
   if (loading) {
     return (
-      <main className="min-h-dvh grid place-items-center p-6">
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-6 text-center max-w-xs w-full shadow-sm">
-          <strong className="block text-base font-extrabold">KasirWarung Pro</strong>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+      <main className="min-h-dvh bg-white dark:bg-[#09090B] grid place-items-center p-6">
+        <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-6 text-center max-w-xs w-full shadow-xs">
+          <strong className="block text-base font-extrabold text-[#09090B] dark:text-white">
+            KasirWarung Pro
+          </strong>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
             Menyiapkan database kasir offline...
           </p>
         </div>
@@ -215,15 +217,15 @@ export function App() {
 
   if (loadError) {
     return (
-      <main className="min-h-dvh grid place-items-center p-6">
-        <div className="rounded-2xl border border-rose-500/30 bg-white dark:bg-[#151A22] p-6 text-center max-w-xs w-full space-y-3">
-          <strong className="block text-base font-extrabold">
+      <main className="min-h-dvh bg-white dark:bg-[#09090B] grid place-items-center p-6">
+        <div className="rounded-[24px] border border-[#DC2626]/20 bg-[#F4F5F7] dark:bg-[#16161A] p-6 text-center max-w-xs w-full space-y-3">
+          <strong className="block text-base font-extrabold text-[#09090B] dark:text-white">
             Gagal Membuka Penyimpanan Offline
           </strong>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{loadError}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{loadError}</p>
           <button
             type="button"
-            className="min-h-[40px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
             onClick={() => void reloadAll()}
           >
             Coba Lagi
@@ -234,38 +236,39 @@ export function App() {
   }
 
   return (
-    <div className="min-h-dvh pb-[calc(64px+env(safe-area-inset-bottom,0px)+4.75rem)] lg:pb-8">
+    <div className="min-h-dvh bg-white dark:bg-[#09090B] pb-[calc(88px+env(safe-area-inset-bottom,0px)+4.75rem)] lg:pb-10">
       {toast ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[calc(env(safe-area-inset-top,0px)+64px)] left-1/2 -translate-x-1/2 z-50 rounded-full bg-slate-900 dark:bg-blue-500 text-white px-4 py-2 text-xs font-bold shadow-lg max-w-[92vw] text-center"
+          className="fixed top-[calc(env(safe-area-inset-top,0px)+68px)] left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] px-4 py-2 text-xs font-bold shadow-lg max-w-[92vw] text-center"
         >
           {toast}
         </div>
       ) : null}
 
-      {/* Slim 56px Top Bar */}
-      <header className="sticky top-0 z-30 h-14 border-b border-slate-900/10 dark:border-white/10 bg-white/95 dark:bg-[#151A22]/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto h-full px-3 sm:px-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-[#1D4ED8] text-white inline-flex items-center justify-center shrink-0">
+      {/* Minimalist Top Bar (Reference Style) */}
+      <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto h-full px-3.5 sm:px-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="h-10 w-10 rounded-full bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] inline-flex items-center justify-center shrink-0">
               <Store size={17} />
             </span>
             <div className="min-w-0">
-              <strong className="block text-sm font-extrabold truncate">
+              <strong className="block text-sm sm:text-[15px] font-extrabold tracking-tight text-[#09090B] dark:text-white truncate">
                 {settings.storeName}
               </strong>
-              <span className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400">
-                {BUSINESS_PRESETS[settings.businessType].label} • Offline Ready
+              <span className="block text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                {BUSINESS_PRESETS[settings.businessType].label} •{' '}
+                {settings.storeAddress || 'Kasir Offline'}
               </span>
             </div>
           </div>
 
-          {/* Desktop Nav */}
+          {/* Desktop Nav Pill */}
           <nav
             aria-label="Navigasi Utama"
-            className="hidden md:flex items-center gap-1"
+            className="hidden md:flex items-center gap-1 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] p-1"
           >
             {visibleNavTabs.map(({ id, label, icon: Icon }) => {
               const active = tab === id;
@@ -274,10 +277,10 @@ export function App() {
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
-                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl text-xs font-bold cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-4 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'
+                      ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white'
                   }`}
                 >
                   <Icon size={15} />
@@ -288,7 +291,7 @@ export function App() {
           </nav>
 
           {/* Actions: Sound Beep, Theme Toggle */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               aria-label={
@@ -296,7 +299,7 @@ export function App() {
                   ? 'Matikan suara beep kasir'
                   : 'Aktifkan suara beep kasir'
               }
-              className="h-9 w-9 rounded-xl border border-slate-900/10 dark:border-white/10 inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="h-10 w-10 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] hover:bg-zinc-200/80 dark:hover:bg-white/10 text-[#09090B] dark:text-zinc-100 inline-flex items-center justify-center cursor-pointer transition-colors"
               onClick={() => void handleToggleSound()}
             >
               {settings.soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
@@ -307,7 +310,7 @@ export function App() {
               aria-label={
                 theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'
               }
-              className="h-9 w-9 rounded-xl border border-slate-900/10 dark:border-white/10 inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="h-10 w-10 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] hover:bg-zinc-200/80 dark:hover:bg-white/10 text-[#09090B] dark:text-zinc-100 inline-flex items-center justify-center cursor-pointer transition-colors"
               onClick={() => setTheme(toggleTheme())}
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
@@ -432,12 +435,10 @@ export function App() {
         ) : null}
       </main>
 
-      {/* Mobile Bottom Bar */}
+      {/* Mobile Floating Pill Bottom Bar (Reference Style) */}
       <nav
         aria-label="Menu Bawah"
-        className={`md:hidden fixed inset-x-0 bottom-0 z-30 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] grid ${
-          settings.features.kasbon ? 'grid-cols-5' : 'grid-cols-4'
-        }`}
+        className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] left-1/2 -translate-x-1/2 z-30 rounded-full bg-white/95 dark:bg-[#18181B]/95 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.10] shadow-[0_12px_32px_rgba(0,0,0,0.12)] px-2 py-1.5 flex items-center gap-1.5 max-w-[94vw]"
       >
         {visibleNavTabs.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
@@ -445,18 +446,16 @@ export function App() {
             <button
               key={id}
               type="button"
+              aria-label={label}
               onClick={() => setTab(id)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] cursor-pointer ${
+              className={`cursor-pointer shrink-0 transition-all ${
                 active
-                  ? 'font-extrabold text-[#1D4ED8] dark:text-blue-300'
-                  : 'font-semibold text-slate-500 dark:text-slate-400'
+                  ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] rounded-full px-4 min-h-[42px] inline-flex items-center gap-2 text-xs font-bold'
+                  : 'h-[42px] w-[42px] rounded-full inline-flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:bg-[#F4F5F7] dark:hover:bg-white/10'
               }`}
             >
-              {active ? (
-                <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" />
-              ) : null}
-              <Icon size={18} />
-              <span>{label}</span>
+              <Icon size={active ? 17 : 18} strokeWidth={active ? 2.15 : 1.85} />
+              {active ? <span>{label}</span> : <span className="sr-only">{label}</span>}
             </button>
           );
         })}

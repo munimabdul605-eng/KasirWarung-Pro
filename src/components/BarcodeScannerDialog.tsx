@@ -186,15 +186,15 @@ export function BarcodeScannerDialog({
       size="md"
     >
       <div className="space-y-3.5">
-        <div className="relative overflow-hidden rounded-2xl bg-slate-950 min-h-[210px] border border-slate-800">
+        <div className="relative overflow-hidden rounded-[22px] bg-[#09090B] min-h-[210px] border border-white/10">
           <div id={readerId} className="w-full min-h-[210px]" />
           {cameraActive ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-0.5 bg-blue-400 shadow-[0_0_12px_#3B82F6] scan-laser-line"
+              className="pointer-events-none absolute inset-x-8 top-0 h-0.5 bg-emerald-400 shadow-[0_0_12px_#22C55E] scan-laser-line"
             />
           ) : (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400 p-4 text-center">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-zinc-400 p-4 text-center">
               <Camera size={28} />
               <p className="text-xs max-w-xs">{statusText}</p>
             </div>
@@ -204,10 +204,10 @@ export function BarcodeScannerDialog({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className={`inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-xl text-sm font-semibold cursor-pointer ${
+            className={`inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-semibold cursor-pointer ${
               cameraActive
-                ? 'bg-rose-600 text-white hover:bg-rose-700'
-                : 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]'
+                ? 'bg-[#DC2626] text-white hover:bg-rose-700'
+                : 'bg-[#09090B] text-white hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200'
             }`}
             onClick={() => (cameraActive ? void stopCamera() : void startCamera())}
           >
@@ -217,7 +217,7 @@ export function BarcodeScannerDialog({
 
           <button
             type="button"
-            className="inline-flex items-center gap-2 min-h-[42px] px-3 rounded-xl text-sm font-semibold border border-slate-900/10 dark:border-white/10 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-full text-sm font-semibold bg-[#F4F5F7] dark:bg-[#1F1F24] hover:bg-zinc-200/80 dark:hover:bg-white/10 cursor-pointer"
             onClick={() => fileInputRef.current?.click()}
           >
             <ImagePlus size={16} /> Scan dari Foto
@@ -226,10 +226,10 @@ export function BarcodeScannerDialog({
           <button
             type="button"
             aria-pressed={continuousMode}
-            className={`inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl text-sm font-semibold border cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-full text-sm font-semibold border cursor-pointer ${
               continuousMode
-                ? 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border-[#1D4ED8]/30 dark:border-blue-400/30'
-                : 'border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                ? 'bg-[#09090B] text-white border-[#09090B] dark:bg-white dark:text-[#09090B] dark:border-white'
+                : 'border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-zinc-300'
             }`}
             onClick={() => setContinuousMode((v) => !v)}
           >
@@ -245,21 +245,21 @@ export function BarcodeScannerDialog({
           />
         </div>
 
-        <p className="text-xs text-slate-600 dark:text-slate-400">{statusText}</p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">{statusText}</p>
 
         {unregisteredCode && onRegisterUnregistered ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+          <div className="flex items-center justify-between gap-3 rounded-[18px] bg-[#FEF3C7] dark:bg-amber-500/15 p-3">
             <div className="text-xs">
-              <strong className="block text-amber-800 dark:text-amber-300">
+              <strong className="block text-[#B45309] dark:text-amber-300">
                 Barcode belum terdaftar
               </strong>
-              <span className="tabular-nums text-slate-600 dark:text-slate-300">
+              <span className="tabular-nums text-zinc-700 dark:text-zinc-300">
                 Kode: {unregisteredCode}
               </span>
             </div>
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] text-white text-xs font-bold cursor-pointer"
               onClick={() => {
                 const code = unregisteredCode;
                 void stopCamera().then(() => {
@@ -276,7 +276,7 @@ export function BarcodeScannerDialog({
         <form onSubmit={handleManualSubmit} className="space-y-1.5">
           <label
             htmlFor="manual-barcode-input"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700 dark:text-zinc-200"
           >
             <Keyboard size={14} /> Input Manual / Scanner USB &amp; Bluetooth
           </label>
@@ -284,7 +284,7 @@ export function BarcodeScannerDialog({
             <input
               id="manual-barcode-input"
               type="text"
-              className="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+              className="flex-1 min-h-[44px] px-4 rounded-full border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
               placeholder="Tempel atau ketik barcode, tekan Enter..."
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
@@ -292,7 +292,7 @@ export function BarcodeScannerDialog({
             />
             <button
               type="submit"
-              className="min-h-[44px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
+              className="min-h-[44px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
             >
               Pakai
             </button>
@@ -300,7 +300,7 @@ export function BarcodeScannerDialog({
         </form>
 
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
             <Zap size={13} /> Tes Cepat Barcode Bawaan:
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -308,7 +308,7 @@ export function BarcodeScannerDialog({
               <button
                 key={item.code}
                 type="button"
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-900/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs font-semibold hover:border-[#1D4ED8] cursor-pointer"
+                className="min-h-[34px] px-3 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] text-xs font-semibold hover:bg-zinc-200/80 dark:hover:bg-white/10 cursor-pointer"
                 onClick={() => handleDecoded(item.code)}
               >
                 {item.label}

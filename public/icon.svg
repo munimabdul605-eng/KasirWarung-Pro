@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#1d4ed8" />
+  <rect width="128" height="128" rx="28" fill="#09090B" />
   <rect x="26" y="22" width="60" height="76" rx="10" fill="#ffffff" />
   <path
     d="M26 88l8-6 8 6 8-6 8 6 8-6 8 6 8-6 4 3v7c0 5.523-4.477 10-10 10H36c-5.523 0-10-4.477-10-10v-4Z"
-    fill="#dbeafe"
+    fill="#e4e4e7"
   />
-  <rect x="36" y="34" width="40" height="8" rx="4" fill="#1d4ed8" />
-  <rect x="36" y="50" width="24" height="6" rx="3" fill="#94a3b8" />
-  <rect x="36" y="62" width="32" height="6" rx="3" fill="#cbd5e1" />
-  <rect x="36" y="74" width="20" height="6" rx="3" fill="#cbd5e1" />
-  <circle cx="92" cy="86" r="24" fill="#d97706" stroke="#ffffff" stroke-width="5" />
+  <rect x="36" y="34" width="40" height="8" rx="4" fill="#09090b" />
+  <rect x="36" y="50" width="24" height="6" rx="3" fill="#71717a" />
+  <rect x="36" y="62" width="32" height="6" rx="3" fill="#d4d4d8" />
+  <rect x="36" y="74" width="20" height="6" rx="3" fill="#d4d4d8" />
+  <circle cx="92" cy="86" r="24" fill="#15803d" stroke="#ffffff" stroke-width="5" />
   <text
     x="92"
     y="93"

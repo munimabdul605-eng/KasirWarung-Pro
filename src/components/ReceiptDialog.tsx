@@ -59,7 +59,7 @@ export function ReceiptDialog({
     >
       <div className="space-y-3.5">
         <pre
-          className={`mx-auto p-3.5 rounded-xl bg-amber-50 dark:bg-[#0E1218] text-slate-900 dark:text-slate-100 border border-dashed border-slate-300 dark:border-white/15 font-mono text-xs leading-snug overflow-x-auto whitespace-pre tabular-nums ${
+          className={`mx-auto p-3.5 rounded-[18px] bg-[#F4F5F7] dark:bg-[#1F1F24] text-[#09090B] dark:text-zinc-100 border border-black/[0.06] dark:border-white/10 font-mono text-xs leading-snug overflow-x-auto whitespace-pre tabular-nums ${
             settings.printerWidth === 80 ? 'max-w-[50ch]' : 'max-w-[34ch]'
           }`}
         >
@@ -69,7 +69,7 @@ export function ReceiptDialog({
         <div className="space-y-1">
           <label
             htmlFor="wa-receipt-phone"
-            className="block text-xs font-bold text-slate-700 dark:text-slate-200"
+            className="block text-xs font-bold text-zinc-700 dark:text-zinc-200"
           >
             No. WhatsApp Pembeli (opsional)
           </label>
@@ -77,7 +77,7 @@ export function ReceiptDialog({
             id="wa-receipt-phone"
             type="tel"
             inputMode="tel"
-            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
+            className="w-full min-h-[42px] px-4 rounded-full border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
             placeholder="0812xxxxxxxx"
             value={waPhone || transaction.customerPhone || ''}
             onChange={(e) => setWaPhone(e.target.value)}
@@ -87,7 +87,7 @@ export function ReceiptDialog({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-full bg-[#E6F9EE] text-[#15803D] hover:bg-emerald-200/70 dark:bg-emerald-500/20 dark:text-emerald-300 text-sm font-bold cursor-pointer"
             onClick={() => {
               const targetPhone = waPhone || transaction.customerPhone || '';
               window.open(
@@ -102,7 +102,7 @@ export function ReceiptDialog({
 
           <button
             type="button"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
             onClick={() => onPrint(receiptText, settings.printerWidth)}
           >
             <Printer size={16} /> Cetak Struk
@@ -111,7 +111,7 @@ export function ReceiptDialog({
           <button
             type="button"
             disabled={btBusy}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-slate-100 dark:bg-white/5 text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] hover:bg-zinc-200/80 dark:hover:bg-white/10 text-sm font-semibold cursor-pointer disabled:opacity-50"
             onClick={() => void handleBluetoothPrint()}
           >
             <Bluetooth size={16} /> {btBusy ? 'Menghubungkan...' : 'ESC/POS BT'}
@@ -119,7 +119,7 @@ export function ReceiptDialog({
 
           <button
             type="button"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-slate-900/10 dark:border-white/15 bg-slate-100 dark:bg-white/5 text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] hover:bg-zinc-200/80 dark:hover:bg-white/10 text-sm font-semibold cursor-pointer"
             onClick={() => void handleCopy()}
           >
             <Copy size={16} /> Salin RawBT
@@ -128,7 +128,7 @@ export function ReceiptDialog({
 
         <button
           type="button"
-          className="w-full min-h-[42px] rounded-xl border border-slate-900/10 dark:border-white/10 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+          className="w-full min-h-[42px] rounded-full border border-black/[0.08] dark:border-white/10 text-sm font-semibold hover:bg-[#F4F5F7] dark:hover:bg-white/5 cursor-pointer"
           onClick={onClose}
         >
           Tutup

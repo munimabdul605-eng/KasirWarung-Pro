@@ -6,13 +6,14 @@
 :root {
   color-scheme: light dark;
   font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --kw-bg: #F6F7F9;
+  --kw-bg: #FFFFFF;
   --kw-surface: #FFFFFF;
-  --kw-border: rgba(15, 23, 42, 0.08);
-  --kw-primary: #1D4ED8;
-  --kw-primary-hover: #1E40AF;
-  --kw-accent: #059669;
-  --kw-tint: #EFF6FF;
+  --kw-surface-muted: #F4F5F7;
+  --kw-border: rgba(9, 9, 11, 0.08);
+  --kw-primary: #09090B;
+  --kw-primary-hover: #18181B;
+  --kw-accent: #15803D;
+  --kw-tint: #F4F5F7;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -24,13 +25,14 @@
 }
 
 .dark {
-  --kw-bg: #0C0F14;
-  --kw-surface: #151A22;
+  --kw-bg: #09090B;
+  --kw-surface: #16161A;
+  --kw-surface-muted: #1F1F24;
   --kw-border: rgba(255, 255, 255, 0.09);
-  --kw-primary: #3B82F6;
-  --kw-primary-hover: #2563EB;
-  --kw-accent: #10B981;
-  --kw-tint: rgba(59, 130, 246, 0.15);
+  --kw-primary: #FAFAFA;
+  --kw-primary-hover: #E4E4E7;
+  --kw-accent: #22C55E;
+  --kw-tint: rgba(255, 255, 255, 0.1);
 }
 
 html,
@@ -38,17 +40,21 @@ body {
   margin: 0;
   padding: 0;
   background-color: var(--kw-bg);
-  color: #0F172A;
+  color: #09090B;
   -webkit-tap-highlight-color: transparent;
 }
 
 .dark body {
-  background-color: #0C0F14;
-  color: #F1F5F9;
+  background-color: #09090B;
+  color: #FAFAFA;
 }
 
 ::selection {
-  background-color: rgba(29, 78, 216, 0.18);
+  background-color: rgba(9, 9, 11, 0.14);
+}
+
+.dark ::selection {
+  background-color: rgba(255, 255, 255, 0.18);
 }
 
 .tabular-nums {
@@ -56,11 +62,11 @@ body {
 }
 
 .product-stage {
-  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F3F5F8 76%, #EAEEF3 100%);
+  background-color: #FFFFFF;
 }
 
 .dark .product-stage {
-  background: radial-gradient(circle at 50% 42%, #1C232D 0%, #171D26 74%, #12171F 100%);
+  background-color: #1F1F24;
 }
 
 .no-scrollbar {
@@ -91,17 +97,17 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(15, 23, 42, 0.56);
+  background: rgba(9, 9, 11, 0.52);
 }
 
 .kw-dialog {
   margin: auto;
   padding: 0;
   border: 1px solid var(--kw-border);
-  border-radius: 1.25rem;
+  border-radius: 1.5rem;
   background-color: var(--kw-surface);
   color: inherit;
-  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 24px 50px rgba(9, 9, 11, 0.24);
   max-height: 92dvh;
 }
 
@@ -124,7 +130,7 @@ dialog::backdrop {
   .kw-dialog--sheet {
     margin: auto;
     width: min(94vw, 560px);
-    border-radius: 1.25rem;
+    border-radius: 1.5rem;
     padding-bottom: 0;
   }
 }
