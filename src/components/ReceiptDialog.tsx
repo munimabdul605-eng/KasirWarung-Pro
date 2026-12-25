@@ -302,6 +302,7 @@ export function ReceiptDialog({
 
   if (!transaction) return null;
 
+  const androidNative = isAndroidNative();
   const receiptText = formatReceiptText(transaction, settings);
   const targetPhone = waPhone || transaction.customerPhone || '';
 
@@ -568,11 +569,16 @@ export function ReceiptDialog({
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
-              className="flex-1 min-h-[48px] px-5 rounded-full bg-[#1C1C1F] hover:bg-black dark:bg-white dark:text-[#111113] dark:hover:bg-zinc-200 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
-              onClick={() => onPrint(transaction, settings.printerWidth)}
+              disabled={androidNative && btBusy}
+              className="flex-1 min-h-[48px] px-5 rounded-full bg-[#1C1C1F] hover:bg-black dark:bg-white dark:text-[#111113] dark:hover:bg-zinc-200 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
+              onClick={() =>
+                androidNative
+                  ? void handleBluetoothPrint()
+                  : onPrint(transaction, settings.printerWidth)
+              }
             >
               <Printer size={16} />
-              <span>Cetak Struk</span>
+              <span>{androidNative && btBusy ? 'Mencetak...' : 'Cetak Struk'}</span>
             </button>
 
             <button
@@ -590,7 +596,53 @@ export function ReceiptDialog({
             </button>
           </div>
 
-          {/* Expandable Options Tray (WhatsApp, ESC/POS BT, RawBT, Thermal Text Preview) */}
+          {androidNative && savedPrinter && !btDevices ? (
+            <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 px-1">
+              <span className="truncate">Printer: {savedPrinter.name}</span>
+              <button
+                type="button"
+                className="font-bold text-[#111113] dark:text-white underline cursor-pointer shrink-0 ml-2"
+                onClick={() => void handleChangeBluetoothPrinter()}
+              >
+                Ganti
+              </button>
+            </div>
+          ) : null}
+
+          {btDevices ? (
+            <div className="rounded-2xl bg-[#F5F5F4] dark:bg-[#26262C] p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
+                  Pilih Printer Bluetooth
+                </span>
+                <button
+                  type="button"
+                  className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                  onClick={() => setBtDevices(null)}
+                >
+                  Tutup
+                </button>
+              </div>
+              <div className="space-y-1 max-h-36 overflow-y-auto">
+                {btDevices.map((dev) => (
+                  <button
+                    key={dev.address}
+                    type="button"
+                    disabled={btBusy}
+                    onClick={() => void handlePickBluetoothDevice(dev)}
+                    className="w-full flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-[#303038] cursor-pointer"
+                  >
+                    <span className="truncate">{dev.name}</span>
+                    <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                      {dev.address}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Expandable Options Tray (WhatsApp, PDF/USB or ESC/POS BT, Bagikan, RawBT, Thermal Text Preview) */}
           {moreOpen ? (
             <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
               <div className="flex gap-2">
@@ -620,14 +672,24 @@ export function ReceiptDialog({
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  disabled={btBusy}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                  onClick={() => void handleBluetoothPrint()}
-                >
-                  <Bluetooth size={14} /> {btBusy ? 'Cetak...' : 'ESC/POS BT'}
-                </button>
+                {androidNative ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                    onClick={() => onPrint(transaction, settings.printerWidth)}
+                  >
+                    <Printer size={14} /> PDF / USB
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={btBusy}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    onClick={() => void handleBluetoothPrint()}
+                  >
+                    <Bluetooth size={14} /> {btBusy ? 'Cetak...' : 'ESC/POS BT'}
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -645,52 +707,6 @@ export function ReceiptDialog({
                   <Copy size={14} /> RawBT
                 </button>
               </div>
-
-              {isAndroidNative() && savedPrinter && !btDevices ? (
-                <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 px-1">
-                  <span className="truncate">Printer: {savedPrinter.name}</span>
-                  <button
-                    type="button"
-                    className="font-bold text-[#111113] dark:text-white underline cursor-pointer shrink-0 ml-2"
-                    onClick={() => void handleChangeBluetoothPrinter()}
-                  >
-                    Ganti Printer
-                  </button>
-                </div>
-              ) : null}
-
-              {btDevices ? (
-                <div className="rounded-2xl bg-[#F5F5F4] dark:bg-[#26262C] p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
-                      Pilih Printer Bluetooth
-                    </span>
-                    <button
-                      type="button"
-                      className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer"
-                      onClick={() => setBtDevices(null)}
-                    >
-                      Tutup
-                    </button>
-                  </div>
-                  <div className="space-y-1 max-h-36 overflow-y-auto">
-                    {btDevices.map((dev) => (
-                      <button
-                        key={dev.address}
-                        type="button"
-                        disabled={btBusy}
-                        onClick={() => void handlePickBluetoothDevice(dev)}
-                        className="w-full flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-[#303038] cursor-pointer"
-                      >
-                        <span className="truncate">{dev.name}</span>
-                        <span className="text-[10px] font-mono text-zinc-400 shrink-0">
-                          {dev.address}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
 
               <button
                 type="button"
