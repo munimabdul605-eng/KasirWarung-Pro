@@ -206,7 +206,9 @@ dialog::backdrop {
     color: #000000 !important;
   }
 
-  #root {
+  #root,
+  dialog,
+  dialog::backdrop {
     display: none !important;
   }
 

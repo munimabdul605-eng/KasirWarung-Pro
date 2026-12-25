@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { compressImageFile } from '../core/imageCompress.ts';
+import { saveOrDownloadTextFile } from '../core/nativeBridge.ts';
 import { formatDateTimeID, validateBackupPayload } from '../core/pos.ts';
 import { WARUNG_FEATURES } from '../data/seed.ts';
 import {
@@ -45,20 +46,7 @@ interface SettingsViewProps {
   onRestoreBackup: (payload: BackupPayload) => Promise<void>;
   onResetDemo: () => Promise<void>;
   onNotify: (msg: string) => void;
-}
-
-function downloadJson(filename: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], {
-    type: 'application/json',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  registerBackHandler?: (fn: (() => boolean) | null) => void;
 }
 
 export function SettingsView({
@@ -68,6 +56,7 @@ export function SettingsView({
   onRestoreBackup,
   onResetDemo,
   onNotify,
+  registerBackHandler,
 }: SettingsViewProps) {
   const [activeSection, setActiveSection] = useState<SettingsSection | null>(null);
   const [form, setForm] = useState<StoreSettings>(settings);
@@ -82,6 +71,20 @@ export function SettingsView({
   useEffect(() => {
     setForm(settings);
   }, [settings]);
+
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (activeSection !== null) {
+        setForm(settings);
+        setNewCategory('');
+        setActiveSection(null);
+        return true;
+      }
+      return false;
+    });
+    return () => registerBackHandler(null);
+  }, [registerBackHandler, activeSection, settings]);
 
   const openSection = (section: SettingsSection) => {
     setForm(settings);
@@ -213,8 +216,12 @@ export function SettingsView({
   const handleExportJson = async () => {
     const payload = await onExportBackup();
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadJson(`backup-kasirwarung-${stamp}.json`, payload);
-    onNotify('Cadangan JSON diunduh.');
+    const res = await saveOrDownloadTextFile(
+      `backup-kasirwarung-${stamp}.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
+    onNotify(res.message);
   };
 
   const handlePickBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {

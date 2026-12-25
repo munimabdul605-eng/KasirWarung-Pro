@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  bytesToBase64,
+  sanitizeExportFilename,
+} from '../src/core/nativeBridge.ts';
+import {
   buildEscPosBytes,
   buildSaleItems,
   buildTransactionsCsv,
@@ -502,4 +506,15 @@ test('DEFAULT_SETTINGS & validateBackupPayload: storeLogoUrl & showLogoOnReceipt
     }),
     true
   );
+});
+
+test('nativeBridge helpers: bytesToBase64 preserves binary ESC/POS bytes & sanitizeExportFilename strips unsafe chars', () => {
+  const sample = new Uint8Array([0x1b, 0x40, 0x1d, 0x56, 0x00, 0xff, 0x41]);
+  const b64 = bytesToBase64(sample);
+  assert.equal(
+    Buffer.from(b64, 'base64').equals(Buffer.from(sample)),
+    true
+  );
+  assert.equal(sanitizeExportFilename('laporan/2026:12*?.csv'), 'laporan_2026_12__.csv');
+  assert.equal(sanitizeExportFilename('   '), 'export.txt');
 });

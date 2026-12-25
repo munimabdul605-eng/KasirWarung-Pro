@@ -1,5 +1,56 @@
+import {
+  bytesToBase64,
+  isAndroidNative,
+  listAndroidBluetoothPrinters,
+  printAndroidBluetoothEscPos,
+  type BluetoothPrinterDevice,
+} from './nativeBridge.ts';
 import { buildEscPosBytes } from './pos.ts';
 import type { SaleTransaction, StoreSettings } from '../types.ts';
+
+export const BT_PRINTER_STORAGE_KEY = 'kw-bt-printer-mac';
+
+export function getSavedBluetoothPrinter(): BluetoothPrinterDevice | null {
+  try {
+    const raw = localStorage.getItem(BT_PRINTER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BluetoothPrinterDevice>;
+    if (
+      typeof parsed.address === 'string' &&
+      parsed.address.trim() &&
+      typeof parsed.name === 'string'
+    ) {
+      return { name: parsed.name, address: parsed.address };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBluetoothPrinter(device: BluetoothPrinterDevice): void {
+  try {
+    localStorage.setItem(BT_PRINTER_STORAGE_KEY, JSON.stringify(device));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearSavedBluetoothPrinter(): void {
+  try {
+    localStorage.removeItem(BT_PRINTER_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function listPairedBluetoothPrinters(): Promise<
+  BluetoothPrinterDevice[]
+> {
+  return listAndroidBluetoothPrinters();
+}
+
+export { bytesToBase64, type BluetoothPrinterDevice };
 
 interface BluetoothRemoteGATTCharacteristicLike {
   writeValue(value: BufferSource): Promise<void>;
@@ -26,8 +77,16 @@ const PRINTER_SERVICE_UUIDS = [
 
 export async function printViaBluetoothEscPos(
   tx: SaleTransaction,
-  settings: StoreSettings
+  settings: StoreSettings,
+  preferredAddress?: string
 ): Promise<{ ok: boolean; message: string }> {
+  const bytes = buildEscPosBytes(tx, settings);
+
+  if (isAndroidNative()) {
+    const res = await printAndroidBluetoothEscPos(bytes, preferredAddress);
+    return { ok: res.ok, message: res.message };
+  }
+
   const nav = navigator as unknown as {
     bluetooth?: {
       requestDevice(opts: {
@@ -41,7 +100,7 @@ export async function printViaBluetoothEscPos(
     return {
       ok: false,
       message:
-        'Web Bluetooth tidak didukung di WebView ini. Gunakan tombol "Salin Teks (RawBT)" atau "Cetak Struk".',
+        'Web Bluetooth tidak didukung di browser ini. Gunakan tombol "Salin RawBT" atau "Cetak Struk".',
     };
   }
 
@@ -55,7 +114,6 @@ export async function printViaBluetoothEscPos(
     }
     const server = await device.gatt.connect();
     const services = await server.getPrimaryServices();
-    const bytes = buildEscPosBytes(tx, settings);
 
     for (const service of services) {
       const chars = await service.getCharacteristics();

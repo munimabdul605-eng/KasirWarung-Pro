@@ -9,6 +9,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Ban, FileSpreadsheet, Receipt } from 'lucide-react';
+import { saveOrDownloadTextFile } from '../core/nativeBridge.ts';
 import {
   buildTransactionsCsv,
   computeReportStats,
@@ -45,18 +46,6 @@ interface ReportsViewProps {
   onVoidTransaction: (txId: string) => Promise<void>;
   onOpenReceipt: (tx: SaleTransaction) => void;
   onNotify: (msg: string) => void;
-}
-
-function downloadCsv(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function ReportsView({
@@ -151,11 +140,15 @@ export function ReportsView({
     };
   }, [stats.byCategory, theme]);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     const csv = buildTransactionsCsv(transactions);
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadCsv(`laporan-kasirwarung-${stamp}.csv`, csv);
-    onNotify('Laporan transaksi CSV berhasil diunduh.');
+    const res = await saveOrDownloadTextFile(
+      `laporan-kasirwarung-${stamp}.csv`,
+      csv,
+      'text/csv;charset=utf-8'
+    );
+    onNotify(res.message);
   };
 
   return (
@@ -172,7 +165,7 @@ export function ReportsView({
         <button
           type="button"
           className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-xs font-bold cursor-pointer"
-          onClick={handleExportCsv}
+          onClick={() => void handleExportCsv()}
         >
           <FileSpreadsheet size={15} /> Ekspor CSV
         </button>

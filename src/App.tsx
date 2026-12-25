@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
@@ -20,6 +20,7 @@ import { ProductsView } from './components/ProductsView.tsx';
 import { ReceiptDialog, ReceiptPaper } from './components/ReceiptDialog.tsx';
 import { ReportsView } from './components/ReportsView.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
+import { printReceiptHtml } from './core/nativeBridge.ts';
 import { roundStock } from './core/pos.ts';
 import {
   getResolvedTheme,
@@ -98,10 +99,49 @@ export function App() {
     width: 58 | 80;
   } | null>(null);
   const [toast, setToast] = useState('');
+  const subViewBackRef = useRef<(() => boolean) | null>(null);
+  const lastBackPressRef = useRef(0);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
   }, []);
+
+  useEffect(() => {
+    const win = window as unknown as {
+      __kwHandleAndroidBack?: () => 'handled' | 'exit';
+    };
+    win.__kwHandleAndroidBack = () => {
+      const openDialogs = Array.from(
+        document.querySelectorAll<HTMLDialogElement>('dialog[open]')
+      );
+      const topDialog = openDialogs[openDialogs.length - 1];
+      if (topDialog) {
+        topDialog.close();
+        return 'handled';
+      }
+
+      if (subViewBackRef.current?.()) {
+        return 'handled';
+      }
+
+      if (tab !== 'kasir') {
+        setTab('kasir');
+        return 'handled';
+      }
+
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        return 'exit';
+      }
+      lastBackPressRef.current = now;
+      notify('Tekan kembali sekali lagi untuk keluar.');
+      return 'handled';
+    };
+
+    return () => {
+      delete win.__kwHandleAndroidBack;
+    };
+  }, [tab, notify]);
 
   useEffect(() => {
     return initThemeSync(setTheme);
@@ -184,12 +224,19 @@ export function App() {
     notify(next.soundEnabled ? 'Suara beep kasir aktif.' : 'Suara beep dimatikan.');
   };
 
-  const handlePrintReceipt = useCallback((tx: SaleTransaction, width: 58 | 80) => {
-    setPrintPayload({ tx, width });
-    window.setTimeout(() => {
-      window.print();
-    }, 60);
-  }, []);
+  const handlePrintReceipt = useCallback(
+    (tx: SaleTransaction, width: 58 | 80) => {
+      setPrintPayload({ tx, width });
+      window.setTimeout(() => {
+        void printReceiptHtml(`Struk-${tx.receiptNo}`, width).then((res) => {
+          if (!res.ok && res.message) {
+            notify(res.message);
+          }
+        });
+      }, 120);
+    },
+    [notify]
+  );
 
   if (loading) {
     return (
@@ -426,6 +473,9 @@ export function App() {
               await reloadAll();
             }}
             onNotify={notify}
+            registerBackHandler={(fn) => {
+              subViewBackRef.current = fn;
+            }}
           />
         ) : null}
       </main>

@@ -9,10 +9,19 @@ import {
   MessageCircle,
   MoreHorizontal,
   Printer,
+  Share2,
   Store,
   User,
 } from 'lucide-react';
-import { printViaBluetoothEscPos } from '../core/escpos.ts';
+import {
+  clearSavedBluetoothPrinter,
+  getSavedBluetoothPrinter,
+  listPairedBluetoothPrinters,
+  printViaBluetoothEscPos,
+  saveBluetoothPrinter,
+  type BluetoothPrinterDevice,
+} from '../core/escpos.ts';
+import { isAndroidNative, shareTextNative } from '../core/nativeBridge.ts';
 import {
   buildWhatsAppReceiptUrl,
   formatDateTimeID,
@@ -274,11 +283,19 @@ export function ReceiptDialog({
 }: ReceiptDialogProps) {
   const [waPhone, setWaPhone] = useState(defaultPhone);
   const [btBusy, setBtBusy] = useState(false);
+  const [btDevices, setBtDevices] = useState<BluetoothPrinterDevice[] | null>(
+    null
+  );
+  const [savedPrinter, setSavedPrinter] = useState<BluetoothPrinterDevice | null>(
+    () => getSavedBluetoothPrinter()
+  );
   const [moreOpen, setMoreOpen] = useState(false);
   const [showRawThermal, setShowRawThermal] = useState(false);
 
   useEffect(() => {
     setWaPhone(defaultPhone || transaction?.customerPhone || '');
+    setBtDevices(null);
+    setSavedPrinter(getSavedBluetoothPrinter());
     setMoreOpen(false);
     setShowRawThermal(false);
   }, [defaultPhone, transaction?.id, transaction?.customerPhone]);
@@ -312,10 +329,102 @@ export function ReceiptDialog({
   const handleBluetoothPrint = async () => {
     setBtBusy(true);
     try {
-      const res = await printViaBluetoothEscPos(transaction, settings);
+      if (!isAndroidNative()) {
+        const res = await printViaBluetoothEscPos(transaction, settings);
+        onNotify(res.message);
+        return;
+      }
+
+      const devices = await listPairedBluetoothPrinters();
+      if (devices.length === 0) {
+        onNotify(
+          'Belum ada perangkat Bluetooth terhubung. Pair printer di Pengaturan Bluetooth HP.'
+        );
+        return;
+      }
+
+      const saved = getSavedBluetoothPrinter();
+      const matched = saved
+        ? devices.find((d) => d.address === saved.address)
+        : undefined;
+
+      if (matched) {
+        const res = await printViaBluetoothEscPos(
+          transaction,
+          settings,
+          matched.address
+        );
+        onNotify(res.message);
+        return;
+      }
+
+      if (devices.length === 1) {
+        saveBluetoothPrinter(devices[0]);
+        setSavedPrinter(devices[0]);
+        const res = await printViaBluetoothEscPos(
+          transaction,
+          settings,
+          devices[0].address
+        );
+        onNotify(res.message);
+        return;
+      }
+
+      setBtDevices(devices);
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Gagal membaca daftar printer Bluetooth.'
+      );
+    } finally {
+      setBtBusy(false);
+    }
+  };
+
+  const handlePickBluetoothDevice = async (device: BluetoothPrinterDevice) => {
+    saveBluetoothPrinter(device);
+    setSavedPrinter(device);
+    setBtDevices(null);
+    setBtBusy(true);
+    try {
+      const res = await printViaBluetoothEscPos(
+        transaction,
+        settings,
+        device.address
+      );
       onNotify(res.message);
     } finally {
       setBtBusy(false);
+    }
+  };
+
+  const handleChangeBluetoothPrinter = async () => {
+    clearSavedBluetoothPrinter();
+    setSavedPrinter(null);
+    setBtBusy(true);
+    try {
+      const devices = await listPairedBluetoothPrinters();
+      if (devices.length === 0) {
+        onNotify('Tidak ada perangkat Bluetooth yang ter-pair.');
+        return;
+      }
+      setBtDevices(devices);
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Gagal membaca daftar printer Bluetooth.'
+      );
+    } finally {
+      setBtBusy(false);
+    }
+  };
+
+  const handleShareReceipt = async () => {
+    const ok = await shareTextNative(`Struk ${transaction.receiptNo}`, receiptText);
+    if (!ok) {
+      await handleCopy();
     }
   };
 
@@ -510,24 +619,78 @@ export function ReceiptDialog({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   disabled={btBusy}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer disabled:opacity-50"
                   onClick={() => void handleBluetoothPrint()}
                 >
-                  <Bluetooth size={14} /> {btBusy ? 'Menghubungkan...' : 'ESC/POS BT'}
+                  <Bluetooth size={14} /> {btBusy ? 'Cetak...' : 'ESC/POS BT'}
                 </button>
 
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                  onClick={() => void handleShareReceipt()}
+                >
+                  <Share2 size={14} /> Bagikan
+                </button>
+
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
                   onClick={() => void handleCopy()}
                 >
-                  <Copy size={14} /> Salin RawBT
+                  <Copy size={14} /> RawBT
                 </button>
               </div>
+
+              {isAndroidNative() && savedPrinter && !btDevices ? (
+                <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 px-1">
+                  <span className="truncate">Printer: {savedPrinter.name}</span>
+                  <button
+                    type="button"
+                    className="font-bold text-[#111113] dark:text-white underline cursor-pointer shrink-0 ml-2"
+                    onClick={() => void handleChangeBluetoothPrinter()}
+                  >
+                    Ganti Printer
+                  </button>
+                </div>
+              ) : null}
+
+              {btDevices ? (
+                <div className="rounded-2xl bg-[#F5F5F4] dark:bg-[#26262C] p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
+                      Pilih Printer Bluetooth
+                    </span>
+                    <button
+                      type="button"
+                      className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                      onClick={() => setBtDevices(null)}
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="space-y-1 max-h-36 overflow-y-auto">
+                    {btDevices.map((dev) => (
+                      <button
+                        key={dev.address}
+                        type="button"
+                        disabled={btBusy}
+                        onClick={() => void handlePickBluetoothDevice(dev)}
+                        className="w-full flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-[#303038] cursor-pointer"
+                      >
+                        <span className="truncate">{dev.name}</span>
+                        <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                          {dev.address}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               <button
                 type="button"
