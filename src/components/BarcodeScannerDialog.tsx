@@ -24,7 +24,7 @@ interface BarcodeScannerDialogProps {
 const QUICK_TEST_CODES = [
   { label: 'Indomie', code: '089686010947' },
   { label: 'Aqua', code: '8886008101053' },
-  { label: 'Minyak', code: '8991001000028' },
+  { label: 'Minyak', code: '8992628020152' },
   { label: 'Beras', code: '8991001000011' },
 ];
 

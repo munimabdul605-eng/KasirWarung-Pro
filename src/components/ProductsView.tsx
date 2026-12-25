@@ -8,6 +8,7 @@ import {
   ImagePlus,
   Package,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -37,6 +38,47 @@ const OPEN_FACTS_BASES = [
 
 const OPEN_FACTS_FIELDS =
   'product_name_id,product_name,brands,image_front_small_url,image_front_url,image_small_url,image_url';
+
+async function fetchOfficialProductByBarcode(
+  code: string
+): Promise<{ name?: string; imageUrl?: string } | null> {
+  const settled = await Promise.allSettled(
+    OPEN_FACTS_BASES.map(async (base) => {
+      const res = await fetch(
+        `${base}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OPEN_FACTS_FIELDS}`
+      );
+      if (res.status === 404) return {};
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as unknown;
+    })
+  );
+
+  const fulfilled = settled.filter(
+    (r): r is PromiseFulfilledResult<unknown> => r.status === 'fulfilled'
+  );
+  if (fulfilled.length === 0) {
+    return null;
+  }
+
+  const parsed = mergeBarcodeLookupResults(
+    fulfilled.map((r) => parseOpenFoodFactsProduct(r.value))
+  );
+
+  let resolvedPhoto = parsed.imageUrl;
+  if (parsed.imageUrl) {
+    try {
+      const imgRes = await fetch(parsed.imageUrl);
+      if (imgRes.ok) {
+        const blob = await imgRes.blob();
+        resolvedPhoto = await compressImageFile(blob, 260, 0.82);
+      }
+    } catch {
+      // Fall back to direct HTTPS URL if blob fetch/compression fails
+    }
+  }
+
+  return { name: parsed.name, imageUrl: resolvedPhoto };
+}
 
 interface ProductsViewProps {
   products: Product[];
@@ -127,6 +169,10 @@ export function ProductsView({
   const [form, setForm] = useState<ProductFormState>(() => emptyProductForm());
   const [scannerOpen, setScannerOpen] = useState(false);
   const [checkingBarcode, setCheckingBarcode] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<{
+    current: number;
+    total: number;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
@@ -165,50 +211,24 @@ export function ProductsView({
       const seq = ++lookupSeqRef.current;
       setCheckingBarcode(true);
       try {
-        const settled = await Promise.allSettled(
-          OPEN_FACTS_BASES.map(async (base) => {
-            const res = await fetch(
-              `${base}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OPEN_FACTS_FIELDS}`
-            );
-            if (res.status === 404) return {};
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return (await res.json()) as unknown;
-          })
-        );
-
-        const fulfilled = settled.filter(
-          (r): r is PromiseFulfilledResult<unknown> => r.status === 'fulfilled'
-        );
-        if (fulfilled.length === 0) {
-          throw new Error('Network');
-        }
-
-        const parsed = mergeBarcodeLookupResults(
-          fulfilled.map((r) => parseOpenFoodFactsProduct(r.value))
-        );
-
-        let resolvedPhoto = parsed.imageUrl;
-        if (parsed.imageUrl) {
-          try {
-            const imgRes = await fetch(parsed.imageUrl);
-            if (imgRes.ok) {
-              const blob = await imgRes.blob();
-              resolvedPhoto = await compressImageFile(blob, 260, 0.82);
-            }
-          } catch {
-            // Fall back to direct HTTPS URL if blob fetch/compression fails
-          }
-        }
+        const parsed = await fetchOfficialProductByBarcode(code);
 
         if (seq !== lookupSeqRef.current) return;
 
-        if (parsed.name || resolvedPhoto) {
+        if (parsed === null) {
+          onNotify(
+            'Sedang offline atau server lookup sibuk. Silakan isi nama & foto manual.'
+          );
+          return;
+        }
+
+        if (parsed.name || parsed.imageUrl) {
           setForm((f) => ({
             ...f,
             name: parsed.name || f.name,
-            imageUrl: resolvedPhoto || f.imageUrl,
+            imageUrl: parsed.imageUrl || f.imageUrl,
           }));
-          if (parsed.name && resolvedPhoto) {
+          if (parsed.name && parsed.imageUrl) {
             onNotify(`Produk ditemukan: ${parsed.name} (nama & foto).`);
           } else if (parsed.name) {
             onNotify(`Produk ditemukan: ${parsed.name}.`);
@@ -218,12 +238,6 @@ export function ProductsView({
         } else {
           onNotify(
             'Barcode belum ditemukan di database online. Isi nama & foto manual.'
-          );
-        }
-      } catch {
-        if (seq === lookupSeqRef.current) {
-          onNotify(
-            'Sedang offline atau server lookup sibuk. Silakan isi nama & foto manual.'
           );
         }
       } finally {
@@ -320,6 +334,46 @@ export function ProductsView({
     }
   };
 
+  const handleSyncOfficialPhotos = async () => {
+    const targets = products.filter((p) => p.barcode.trim().length > 0);
+    if (targets.length === 0) {
+      onNotify('Belum ada produk ber-barcode untuk disinkronkan.');
+      return;
+    }
+
+    let updated = 0;
+    let offlineCount = 0;
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        setSyncProgress({ current: i + 1, total: targets.length });
+        const result = await fetchOfficialProductByBarcode(item.barcode.trim());
+        if (result === null) {
+          offlineCount++;
+          continue;
+        }
+        if (result.imageUrl) {
+          await onSaveProduct({
+            ...item,
+            imageUrl: result.imageUrl,
+            updatedAt: new Date().toISOString(),
+          });
+          updated++;
+        }
+      }
+
+      if (updated > 0) {
+        onNotify(`Sinkron selesai: ${updated} foto resmi diambil dari database.`);
+      } else if (offlineCount === targets.length) {
+        onNotify('Sedang offline atau server database sibuk.');
+      } else {
+        onNotify('Tidak ada foto resmi baru yang ditemukan di database.');
+      }
+    } finally {
+      setSyncProgress(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -329,16 +383,32 @@ export function ProductsView({
             {products.length} barang terdaftar • Foto terkompresi lokal
           </p>
         </div>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
-          onClick={() => {
-            setForm(emptyProductForm());
-            setFormOpen(true);
-          }}
-        >
-          <Plus size={17} /> Tambah Barang
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={Boolean(syncProgress)}
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
+            onClick={() => void handleSyncOfficialPhotos()}
+          >
+            <RefreshCw
+              size={15}
+              className={syncProgress ? 'animate-spin' : ''}
+            />
+            {syncProgress
+              ? `Sinkron ${syncProgress.current}/${syncProgress.total}...`
+              : 'Sinkron Foto Resmi'}
+          </button>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+            onClick={() => {
+              setForm(emptyProductForm());
+              setFormOpen(true);
+            }}
+          >
+            <Plus size={17} /> Tambah Barang
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -60,7 +60,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-teh-pucuk',
-    barcode: '8996001354018',
+    barcode: '8996001600146',
     name: 'Teh Pucuk Harum 350ml',
     category: 'Minuman',
     unit: 'botol',
@@ -79,8 +79,8 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-minyak-goreng',
-    barcode: '8991001000028',
-    name: 'Minyak Goreng Kita 1L',
+    barcode: '8992628020152',
+    name: 'Minyak Goreng Bimoli 1L',
     category: 'Sembako',
     unit: 'liter',
     packUnitName: 'Dus',
@@ -98,7 +98,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-gula-pasir',
-    barcode: '8991001000042',
+    barcode: '8995177102058',
     name: 'Gula Pasir Gulaku 1kg',
     category: 'Sembako',
     unit: 'kg',
@@ -155,7 +155,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-kopi-kapal-api',
-    barcode: '8991002101014',
+    barcode: '8991002135376',
     name: 'Kopi Kapal Api Mix',
     category: 'Minuman',
     unit: 'sachet',
@@ -174,7 +174,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-chitato',
-    barcode: '089686598216',
+    barcode: '0089686598056',
     name: 'Chitato Sapi Panggang 68g',
     category: 'Snack & Susu',
     unit: 'pcs',
@@ -193,7 +193,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-susu-uht',
-    barcode: '8998009010101',
+    barcode: '8998009011214',
     name: 'Susu UHT Ultra Milk 250ml',
     category: 'Snack & Susu',
     unit: 'kotak',
@@ -212,7 +212,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-sabun-lifebuoy',
-    barcode: '8999999002015',
+    barcode: '8999999001247',
     name: 'Sabun Lifebuoy Total 70g',
     category: 'Sabun & RT',
     unit: 'pcs',
@@ -231,7 +231,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-deterjen-rinso',
-    barcode: '8999999501013',
+    barcode: '8700216691840',
     name: 'Rinso Anti Noda 770g',
     category: 'Sabun & RT',
     unit: 'pcs',
@@ -250,7 +250,7 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-kecap-bango',
-    barcode: '8999999036010',
+    barcode: '8999999100506',
     name: 'Kecap Manis Bango 210ml',
     category: 'Sembako',
     unit: 'pcs',

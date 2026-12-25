@@ -59,8 +59,28 @@ function getDb(): KasirWarungDB {
   return dbInstance;
 }
 
-function migrateLegacyProductPhoto(url: string): string {
-  return url.replace(/^(\.\/assets\/products\/[a-z0-9-]+)\.png$/i, '$1.jpg');
+const LEGACY_SEED_BARCODES: Record<string, string> = {
+  '8996001354018': '8996001600146',
+  '8991001000028': '8992628020152',
+  '8991001000042': '8995177102058',
+  '8991002101014': '8991002135376',
+  '089686598216': '0089686598056',
+  '8998009010101': '8998009011214',
+  '8999999002015': '8999999001247',
+  '8999999501013': '8700216691840',
+  '8999999036010': '8999999100506',
+};
+
+function migrateLegacyProduct(p: Product): Product | null {
+  const nextUrl = p.imageUrl.replace(
+    /^(\.\/assets\/products\/[a-z0-9-]+)\.png$/i,
+    '$1.jpg'
+  );
+  const nextBarcode = LEGACY_SEED_BARCODES[p.barcode] ?? p.barcode;
+  if (nextUrl === p.imageUrl && nextBarcode === p.barcode) {
+    return null;
+  }
+  return { ...p, imageUrl: nextUrl, barcode: nextBarcode };
 }
 
 function readFallback(): AppDatabaseSnapshot {
@@ -70,10 +90,10 @@ function readFallback(): AppDatabaseSnapshot {
       const parsed = JSON.parse(raw) as AppDatabaseSnapshot;
       let changed = false;
       parsed.products = parsed.products.map((p) => {
-        const nextUrl = migrateLegacyProductPhoto(p.imageUrl);
-        if (nextUrl === p.imageUrl) return p;
+        const migrated = migrateLegacyProduct(p);
+        if (!migrated) return p;
         changed = true;
-        return { ...p, imageUrl: nextUrl };
+        return migrated;
       });
       if (changed) writeFallback(parsed);
       return parsed;
@@ -179,8 +199,8 @@ export async function initAndLoadStore(): Promise<AppDatabaseSnapshot> {
     } else if (prodCount > 0) {
       const existing = await db.products.toArray();
       const migrated = existing.flatMap((p) => {
-        const nextUrl = migrateLegacyProductPhoto(p.imageUrl);
-        return nextUrl === p.imageUrl ? [] : [{ ...p, imageUrl: nextUrl }];
+        const next = migrateLegacyProduct(p);
+        return next ? [next] : [];
       });
       if (migrated.length > 0) {
         await db.products.bulkPut(migrated);
