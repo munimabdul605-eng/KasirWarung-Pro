@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
@@ -85,6 +85,7 @@ export function App() {
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [priceMode, setPriceMode] = useState<PriceMode>('retail');
+  const didInitPriceModeRef = useRef(false);
   const [globalScannerOpen, setGlobalScannerOpen] = useState(false);
   const [prefillBarcode, setPrefillBarcode] = useState('');
 
@@ -121,6 +122,15 @@ export function App() {
       setKasbonEntries(snap.kasbonEntries);
       setHeldCarts(snap.heldCarts);
       setSettings(snap.settings);
+      if (!didInitPriceModeRef.current) {
+        didInitPriceModeRef.current = true;
+        if (
+          snap.settings.features.wholesale &&
+          snap.settings.businessType === 'grosir'
+        ) {
+          setPriceMode('wholesale');
+        }
+      }
       setLoadError('');
     } catch (err) {
       setLoadError(
@@ -400,12 +410,12 @@ export function App() {
             settings={settings}
             onSaveSettings={async (next) => {
               await saveSettings(next);
+              await reloadAll();
               if (!next.features.wholesale) {
                 setPriceMode('retail');
               } else if (next.businessType === 'grosir') {
                 setPriceMode('wholesale');
               }
-              await reloadAll();
             }}
             onExportBackup={exportBackupData}
             onRestoreBackup={async (payload: BackupPayload) => {

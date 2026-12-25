@@ -65,21 +65,56 @@ export function SettingsView({
     setForm(settings);
   }, [settings]);
 
+  const sanitizeForSave = (candidate: StoreSettings): StoreSettings => {
+    const cleanCategories = candidate.categories
+      .map((c) => c.trim())
+      .filter(Boolean);
+    return {
+      ...candidate,
+      storeName: candidate.storeName.trim() || 'Warung Berkah Jaya',
+      storeAddress: candidate.storeAddress.trim(),
+      storePhone: candidate.storePhone.trim(),
+      bankInfo: candidate.bankInfo.trim(),
+      receiptFooter: candidate.receiptFooter.trim(),
+      printerWidth: candidate.printerWidth === 80 ? 80 : 58,
+      categories:
+        cleanCategories.length > 0
+          ? cleanCategories
+          : [...BUSINESS_PRESETS[candidate.businessType].categories],
+    };
+  };
+
+  const persistBusinessSettings = async (
+    next: StoreSettings,
+    message: string
+  ) => {
+    const sanitized = sanitizeForSave(next);
+    setForm(sanitized);
+    await onSaveSettings(sanitized);
+    onNotify(message);
+  };
+
   const handleSelectBusinessPreset = (type: BusinessType) => {
     const preset = BUSINESS_PRESETS[type];
-    setForm((s) => ({
-      ...s,
-      businessType: type,
-      categories: [...preset.categories],
-      features: { ...preset.features },
-    }));
+    void persistBusinessSettings(
+      {
+        ...form,
+        businessType: type,
+        categories: [...preset.categories],
+        features: { ...preset.features },
+      },
+      `Preset "${preset.label}" aktif & disimpan.`
+    );
   };
 
   const handleToggleFeature = (key: keyof BusinessFeatures) => {
-    setForm((s) => ({
-      ...s,
-      features: { ...s.features, [key]: !s.features[key] },
-    }));
+    void persistBusinessSettings(
+      {
+        ...form,
+        features: { ...form.features, [key]: !form.features[key] },
+      },
+      'Pengaturan modul disimpan.'
+    );
   };
 
   const handleAddCategory = () => {
@@ -91,8 +126,11 @@ export function SettingsView({
       onNotify(`Kategori "${clean}" sudah ada.`);
       return;
     }
-    setForm((s) => ({ ...s, categories: [...s.categories, clean] }));
     setNewCategory('');
+    void persistBusinessSettings(
+      { ...form, categories: [...form.categories, clean] },
+      `Kategori "${clean}" ditambahkan.`
+    );
   };
 
   const handleRemoveCategory = (cat: string) => {
@@ -100,31 +138,18 @@ export function SettingsView({
       onNotify('Minimal harus ada 1 kategori produk.');
       return;
     }
-    setForm((s) => ({
-      ...s,
-      categories: s.categories.filter((c) => c !== cat),
-    }));
+    void persistBusinessSettings(
+      { ...form, categories: form.categories.filter((c) => c !== cat) },
+      `Kategori "${cat}" dihapus.`
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanCategories = form.categories
-      .map((c) => c.trim())
-      .filter(Boolean);
-    await onSaveSettings({
-      ...form,
-      storeName: form.storeName.trim() || 'Warung Berkah Jaya',
-      storeAddress: form.storeAddress.trim(),
-      storePhone: form.storePhone.trim(),
-      bankInfo: form.bankInfo.trim(),
-      receiptFooter: form.receiptFooter.trim(),
-      printerWidth: form.printerWidth === 80 ? 80 : 58,
-      categories:
-        cleanCategories.length > 0
-          ? cleanCategories
-          : [...BUSINESS_PRESETS[form.businessType].categories],
-    });
-    onNotify('Pengaturan usaha, kategori & QRIS disimpan.');
+    await persistBusinessSettings(
+      form,
+      'Pengaturan usaha, kategori & QRIS disimpan.'
+    );
   };
 
   const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -177,7 +202,7 @@ export function SettingsView({
       <div>
         <h1 className="text-xl font-extrabold tracking-tight">Pengaturan &amp; Cadangan</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Profil warung, QRIS statis, ID lisensi offline, dan cadangan data lokal
+          Profil usaha, QRIS statis, ID lisensi offline, dan cadangan data lokal
         </p>
       </div>
 
@@ -353,8 +378,8 @@ export function SettingsView({
         </div>
 
         <div>
-          <label htmlFor="set-store-addr" className="block text-xs font-bold mb-1">
-            Alamat Warung
+            <label htmlFor="set-store-addr" className="block text-xs font-bold mb-1">
+            Alamat Toko / Usaha
           </label>
           <input
             id="set-store-addr"
@@ -430,7 +455,7 @@ export function SettingsView({
               </div>
             )}
             <div className="text-xs">
-              <strong className="block">Foto QRIS Statis Warung</strong>
+              <strong className="block">Foto QRIS Statis</strong>
               <span className="text-slate-500 dark:text-slate-400">
                 Ditampilkan otomatis saat kasir memilih metode bayar QRIS.
               </span>

@@ -137,8 +137,18 @@ export function CartPanel({
         discount,
         cashReceived: cashNum,
         customerName,
+        allowWholesale: settings.features.wholesale,
       }),
-    [cart, products, priceMode, paymentMethod, discount, cashNum, customerName]
+    [
+      cart,
+      products,
+      priceMode,
+      paymentMethod,
+      discount,
+      cashNum,
+      customerName,
+      settings.features.wholesale,
+    ]
   );
 
   const handleAnimatedDelete = (productId: string, unitMode: 'base' | 'pack') => {

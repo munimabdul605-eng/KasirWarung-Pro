@@ -308,6 +308,7 @@ export function PosView({
       discount,
       cashReceived: cashNum,
       customerName,
+      allowWholesale: settings.features.wholesale,
     });
     if (!check.ok) {
       playBeep('error', settings.soundEnabled);

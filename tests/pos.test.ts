@@ -419,6 +419,29 @@ test('buildSaleItems with allowWholesale = false keeps retail price even at whol
   assert.equal(items[0].unitPrice, indomie.retailPrice);
   assert.equal(items[0].isWholesaleActive, false);
   assert.equal(items[0].savings, 0);
+
+  // validateCheckout must also enforce retail total when allowWholesale = false (5 * 3500 = 17500)
+  const underpaid = validateCheckout({
+    cart: [{ productId: indomie.id, unitMode: 'base', qty: 5 }],
+    products: [indomie],
+    priceMode: 'retail',
+    paymentMethod: 'cash',
+    discount: 0,
+    cashReceived: 16000,
+    allowWholesale: false,
+  });
+  assert.equal(underpaid.ok, false);
+
+  const exact = validateCheckout({
+    cart: [{ productId: indomie.id, unitMode: 'base', qty: 5 }],
+    products: [indomie],
+    priceMode: 'retail',
+    paymentMethod: 'cash',
+    discount: 0,
+    cashReceived: 17500,
+    allowWholesale: false,
+  });
+  assert.equal(exact.ok, true);
 });
 
 test('computeReportStats: aggregates custom Coffee Shop categories', () => {

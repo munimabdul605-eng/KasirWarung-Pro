@@ -45,6 +45,7 @@ export interface CheckoutValidationInput {
   discount: number;
   cashReceived: number;
   customerName?: string;
+  allowWholesale?: boolean;
 }
 
 export interface CheckoutValidationResult {
@@ -233,6 +234,7 @@ export function validateCheckout(
     return { ok: false, error: 'Keranjang masih kosong.', warnings: [] };
   }
 
+  const allowWholesale = input.allowWholesale ?? true;
   const productMap = new Map(input.products.map((p) => [p.id, p]));
   const requestedBaseQty = new Map<string, number>();
 
@@ -248,7 +250,8 @@ export function validateCheckout(
       product,
       line.unitMode,
       line.qty,
-      input.priceMode
+      input.priceMode,
+      allowWholesale
     );
     const addBase = roundStock(line.qty * pricing.multiplier);
     requestedBaseQty.set(
@@ -267,7 +270,12 @@ export function validateCheckout(
     }
   }
 
-  const saleItems = buildSaleItems(input.cart, productMap, input.priceMode);
+  const saleItems = buildSaleItems(
+    input.cart,
+    productMap,
+    input.priceMode,
+    allowWholesale
+  );
   const summary = calculateCartSummary(saleItems, input.discount);
 
   if (input.paymentMethod === 'cash') {
