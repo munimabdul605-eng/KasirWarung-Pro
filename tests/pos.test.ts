@@ -1,0 +1,341 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  buildEscPosBytes,
+  buildSaleItems,
+  buildTransactionsCsv,
+  buildWhatsAppKasbonUrl,
+  buildWhatsAppReceiptUrl,
+  calculateCartSummary,
+  computeReportStats,
+  deductStockForSale,
+  formatReceiptText,
+  generateDeviceId,
+  generateReceiptNo,
+  parseOpenFoodFactsProduct,
+  resolveItemPricing,
+  restoreStockForVoid,
+  sanitizeIndoPhone,
+  validateBackupPayload,
+  validateCheckout,
+} from '../src/core/pos.ts';
+import {
+  DEFAULT_SETTINGS,
+  SEED_CUSTOMERS,
+  SEED_PRODUCTS,
+} from '../src/data/seed.ts';
+import type { Product, SaleTransaction } from '../src/types.ts';
+
+function getProduct(id: string): Product {
+  const found = SEED_PRODUCTS.find((p) => p.id === id);
+  assert.ok(found, `Seed product ${id} should exist`);
+  return structuredClone(found);
+}
+
+test('resolveItemPricing: retail vs automatic wholesale qty & wholesale mode', () => {
+  const indomie = getProduct('prod-indomie-goreng');
+
+  const retail = resolveItemPricing(indomie, 'base', 4, 'retail');
+  assert.equal(retail.unitPrice, 3500);
+  assert.equal(retail.normalUnitPrice, 3500);
+  assert.equal(retail.savings, 0);
+  assert.equal(retail.isWholesaleActive, false);
+
+  const qtyTriggered = resolveItemPricing(indomie, 'base', 5, 'retail');
+  assert.equal(qtyTriggered.unitPrice, 3100);
+  assert.equal(qtyTriggered.normalUnitPrice, 3500);
+  assert.equal(qtyTriggered.subtotal, 15500);
+  assert.equal(qtyTriggered.savings, 2000);
+  assert.equal(qtyTriggered.isWholesaleActive, true);
+
+  const modeTriggered = resolveItemPricing(indomie, 'base', 1, 'wholesale');
+  assert.equal(modeTriggered.unitPrice, 3100);
+  assert.equal(modeTriggered.isWholesaleActive, true);
+  assert.equal(modeTriggered.savings, 400);
+});
+
+test('resolveItemPricing: pack pricing & multiplier savings', () => {
+  const indomie = getProduct('prod-indomie-goreng');
+  const dus = resolveItemPricing(indomie, 'pack', 2, 'retail');
+  assert.equal(dus.unitName, 'Dus');
+  assert.equal(dus.multiplier, 40);
+  assert.equal(dus.unitPrice, 120000);
+  assert.equal(dus.normalUnitPrice, 140000);
+  assert.equal(dus.subtotal, 240000);
+  assert.equal(dus.savings, 40000);
+  assert.equal(dus.isWholesaleActive, true);
+});
+
+test('calculateCartSummary: aggregates wholesale savings and clamps discount', () => {
+  const productMap = new Map(SEED_PRODUCTS.map((p) => [p.id, p]));
+  const items = buildSaleItems(
+    [{ productId: 'prod-indomie-goreng', unitMode: 'base', qty: 5 }],
+    productMap,
+    'retail'
+  );
+  const summary = calculateCartSummary(items, 50000);
+  assert.equal(summary.subtotal, 15500);
+  assert.equal(summary.wholesaleSavings, 2000);
+  assert.equal(summary.discount, 15500);
+  assert.equal(summary.total, 0);
+  assert.equal(summary.totalSavings, 17500);
+});
+
+test('deductStockForSale & restoreStockForVoid: decimal stock precision without drift', () => {
+  const beras = getProduct('prod-beras-ramos');
+  beras.stock = 10.5;
+  const productMap = new Map([[beras.id, beras]]);
+
+  const saleItems = buildSaleItems(
+    [{ productId: beras.id, unitMode: 'base', qty: 1.25 }],
+    productMap,
+    'retail'
+  );
+
+  const afterSale = deductStockForSale([beras], saleItems, '2026-12-25T10:00:00Z');
+  assert.equal(afterSale[0].stock, 9.25);
+
+  const afterVoid = restoreStockForVoid(afterSale, saleItems, '2026-12-25T10:05:00Z');
+  assert.equal(afterVoid[0].stock, 10.5);
+});
+
+test('validateCheckout: enforces non-empty cart, cash sufficiency, and kasbon customer', () => {
+  assert.equal(
+    validateCheckout({
+      cart: [],
+      products: SEED_PRODUCTS,
+      priceMode: 'retail',
+      paymentMethod: 'cash',
+      discount: 0,
+      cashReceived: 0,
+    }).ok,
+    false
+  );
+
+  assert.equal(
+    validateCheckout({
+      cart: [{ productId: 'prod-indomie-goreng', unitMode: 'base', qty: 2 }],
+      products: SEED_PRODUCTS,
+      priceMode: 'retail',
+      paymentMethod: 'cash',
+      discount: 0,
+      cashReceived: 5000,
+    }).ok,
+    false
+  );
+
+  assert.equal(
+    validateCheckout({
+      cart: [{ productId: 'prod-indomie-goreng', unitMode: 'base', qty: 2 }],
+      products: SEED_PRODUCTS,
+      priceMode: 'retail',
+      paymentMethod: 'kasbon',
+      discount: 0,
+      cashReceived: 0,
+      customerName: '   ',
+    }).ok,
+    false
+  );
+
+  const overStock = validateCheckout({
+    cart: [{ productId: 'prod-indomie-goreng', unitMode: 'pack', qty: 10 }],
+    products: SEED_PRODUCTS,
+    priceMode: 'retail',
+    paymentMethod: 'qris',
+    discount: 0,
+    cashReceived: 0,
+  });
+  assert.equal(overStock.ok, true);
+  assert.ok(overStock.warnings.length > 0);
+});
+
+test('generateReceiptNo & generateDeviceId format', () => {
+  const date = new Date('2026-12-25T11:00:00+07:00');
+  assert.equal(generateReceiptNo([], date), 'KW-20261225-0001');
+
+  const existing: SaleTransaction[] = [
+    {
+      id: 'tx-1',
+      receiptNo: 'KW-20261225-0003',
+      createdAt: date.toISOString(),
+      items: [],
+      subtotal: 0,
+      wholesaleSavings: 0,
+      discount: 0,
+      total: 0,
+      totalProfit: 0,
+      paymentMethod: 'cash',
+      cashReceived: 0,
+      changeAmount: 0,
+    },
+  ];
+  assert.equal(generateReceiptNo(existing, date), 'KW-20261225-0004');
+  assert.match(generateDeviceId(), /^KW-[A-Z2-9]{6}$/);
+});
+
+test('formatReceiptText & buildEscPosBytes: 58mm/80mm widths and ESC/POS header', () => {
+  const productMap = new Map(SEED_PRODUCTS.map((p) => [p.id, p]));
+  const items = buildSaleItems(
+    [{ productId: 'prod-indomie-goreng', unitMode: 'base', qty: 5 }],
+    productMap,
+    'retail'
+  );
+  const tx: SaleTransaction = {
+    id: 'tx-r',
+    receiptNo: 'KW-20261225-0001',
+    createdAt: '2026-12-25T04:00:00.000Z',
+    items,
+    subtotal: 15500,
+    wholesaleSavings: 2000,
+    discount: 0,
+    total: 15500,
+    totalProfit: 1750,
+    paymentMethod: 'cash',
+    cashReceived: 20000,
+    changeAmount: 4500,
+  };
+
+  const text58 = formatReceiptText(tx, { ...DEFAULT_SETTINGS, printerWidth: 58 });
+  for (const line of text58.split('\n')) {
+    assert.ok(line.length <= 32, `58mm line too long: ${line}`);
+  }
+  assert.match(text58, /\(Grosir\)/);
+
+  const text80 = formatReceiptText(tx, { ...DEFAULT_SETTINGS, printerWidth: 80 });
+  for (const line of text80.split('\n')) {
+    assert.ok(line.length <= 48, `80mm line too long: ${line}`);
+  }
+
+  const bytes = buildEscPosBytes(tx, DEFAULT_SETTINGS);
+  assert.equal(bytes[0], 0x1b);
+  assert.equal(bytes[1], 0x40);
+  assert.equal(bytes[bytes.length - 4], 0x1d);
+  assert.equal(bytes[bytes.length - 3], 0x56);
+});
+
+test('sanitizeIndoPhone & WhatsApp URL builders', () => {
+  assert.equal(sanitizeIndoPhone('0812-3456-7890'), '6281234567890');
+  assert.ok(
+    buildWhatsAppKasbonUrl(SEED_CUSTOMERS[0], DEFAULT_SETTINGS).startsWith(
+      'https://wa.me/6281398765432?text='
+    )
+  );
+  assert.ok(
+    buildWhatsAppReceiptUrl(
+      {
+        id: 'tx-wa',
+        receiptNo: 'KW-20261225-0009',
+        createdAt: '2026-12-25T04:00:00.000Z',
+        items: [],
+        subtotal: 10000,
+        wholesaleSavings: 0,
+        discount: 0,
+        total: 10000,
+        totalProfit: 2000,
+        paymentMethod: 'qris',
+        cashReceived: 10000,
+        changeAmount: 0,
+      },
+      DEFAULT_SETTINGS,
+      '0812-0000-1111'
+    ).startsWith('https://wa.me/6281200001111?text=')
+  );
+});
+
+test('computeReportStats & buildTransactionsCsv: category breakdown & void exclusion', () => {
+  const now = new Date('2026-12-25T12:00:00+07:00');
+  const productMap = new Map(SEED_PRODUCTS.map((p) => [p.id, p]));
+  const items = buildSaleItems(
+    [{ productId: 'prod-beras-ramos', unitMode: 'pack', qty: 1 }],
+    productMap,
+    'retail'
+  );
+
+  const validTx: SaleTransaction = {
+    id: 'tx-valid',
+    receiptNo: 'KW-20261225-0001',
+    createdAt: now.toISOString(),
+    items,
+    subtotal: 350000,
+    wholesaleSavings: 25000,
+    discount: 0,
+    total: 350000,
+    totalProfit: 20000,
+    paymentMethod: 'cash',
+    cashReceived: 400000,
+    changeAmount: 50000,
+    customerName: 'Pak Budi, Warung',
+  };
+
+  const voidedTx: SaleTransaction = {
+    ...validTx,
+    id: 'tx-voided',
+    receiptNo: 'KW-20261225-0002',
+    voidedAt: now.toISOString(),
+  };
+
+  const stats = computeReportStats(
+    [validTx, voidedTx],
+    SEED_PRODUCTS,
+    SEED_CUSTOMERS,
+    'today',
+    now
+  );
+  assert.equal(stats.txCount, 1);
+  assert.equal(stats.revenue, 350000);
+  assert.equal(stats.profit, 20000);
+  const sembako = stats.byCategory.find((c) => c.category === 'Sembako');
+  assert.equal(sembako?.revenue, 350000);
+
+  const csv = buildTransactionsCsv([validTx]);
+  assert.match(csv, /"Pak Budi, Warung"/);
+});
+
+test('validateBackupPayload: validates v2 schema strictly', () => {
+  const valid = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    settings: DEFAULT_SETTINGS,
+    products: SEED_PRODUCTS,
+    transactions: [],
+    customers: SEED_CUSTOMERS,
+    kasbonEntries: [],
+    heldCarts: [],
+  };
+  assert.equal(validateBackupPayload(valid), true);
+  assert.equal(validateBackupPayload({ ...valid, version: 1 }), false);
+  assert.equal(validateBackupPayload({ ...valid, products: [{ bad: true }] }), false);
+});
+
+test('parseOpenFoodFactsProduct: extracts name, prioritizes small HTTPS photo, rejects unsafe URLs', () => {
+  const parsed = parseOpenFoodFactsProduct({
+    status: 1,
+    product: {
+      brands: 'Indofood, indomie',
+      product_name: 'Mi Goreng Original',
+      image_front_small_url:
+        'https://images.openfoodfacts.org/images/products/008/968/601/0947/front_en.72.200.jpg',
+      image_url:
+        'https://images.openfoodfacts.org/images/products/008/968/601/0947/front_en.72.400.jpg',
+    },
+  });
+  assert.equal(parsed.name, 'Indofood Mi Goreng Original');
+  assert.equal(
+    parsed.imageUrl,
+    'https://images.openfoodfacts.org/images/products/008/968/601/0947/front_en.72.200.jpg'
+  );
+
+  const noDupBrand = parseOpenFoodFactsProduct({
+    status: 1,
+    product: {
+      brands: 'Indomie',
+      product_name: 'Indomie Mi Goreng Original',
+      image_front_small_url: 'http://insecure.example/photo.jpg',
+      image_url: 'javascript:alert(1)',
+    },
+  });
+  assert.equal(noDupBrand.name, 'Indomie Mi Goreng Original');
+  assert.equal(noDupBrand.imageUrl, undefined);
+
+  assert.deepEqual(parseOpenFoodFactsProduct({ status: 0 }), {});
+});

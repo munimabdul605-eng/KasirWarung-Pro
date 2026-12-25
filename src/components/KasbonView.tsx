@@ -1,0 +1,465 @@
+import { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  History,
+  MessageCircle,
+  Search,
+  UserPlus,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import {
+  buildWhatsAppKasbonUrl,
+  formatDateTimeID,
+  formatRupiah,
+  roundMoney,
+} from '../core/pos.ts';
+import type { Customer, KasbonEntry, StoreSettings } from '../types.ts';
+import { ModalDialog } from './ModalDialog.tsx';
+
+interface KasbonViewProps {
+  customers: Customer[];
+  kasbonEntries: KasbonEntry[];
+  settings: StoreSettings;
+  onSaveCustomer: (customer: Customer) => Promise<void>;
+  onRecordPayment: (customerId: string, amount: number, note: string) => Promise<void>;
+  onNotify: (msg: string) => void;
+}
+
+export function KasbonView({
+  customers,
+  kasbonEntries,
+  settings,
+  onSaveCustomer,
+  onRecordPayment,
+  onNotify,
+}: KasbonViewProps) {
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'due' | 'paid'>('all');
+  const [addOpen, setAddOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+
+  const [payTarget, setPayTarget] = useState<Customer | null>(null);
+  const [payAmount, setPayAmount] = useState('');
+  const [payNote, setPayNote] = useState('');
+  const [payError, setPayError] = useState('');
+
+  const [historyTarget, setHistoryTarget] = useState<Customer | null>(null);
+
+  const totalDebt = useMemo(
+    () => customers.reduce((sum, c) => sum + Math.max(0, c.debtBalance), 0),
+    [customers]
+  );
+  const activeDebtorsCount = useMemo(
+    () => customers.filter((c) => c.debtBalance > 0).length,
+    [customers]
+  );
+
+  const filteredCustomers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...customers]
+      .filter((c) => {
+        if (statusFilter === 'due' && c.debtBalance <= 0) return false;
+        if (statusFilter === 'paid' && c.debtBalance > 0) return false;
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.debtBalance - a.debtBalance);
+  }, [customers, search, statusFilter]);
+
+  const customerHistory = useMemo(() => {
+    if (!historyTarget) return [];
+    return kasbonEntries.filter((k) => k.customerId === historyTarget.id);
+  }, [kasbonEntries, historyTarget]);
+
+  const handleAddCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    const now = new Date().toISOString();
+    await onSaveCustomer({
+      id: `cust-${crypto.randomUUID()}`,
+      name,
+      phone: newPhone.trim(),
+      debtBalance: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    setNewName('');
+    setNewPhone('');
+    setAddOpen(false);
+    onNotify(`Pelanggan "${name}" disimpan.`);
+  };
+
+  const handlePaySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payTarget) return;
+    const amount = roundMoney(Number(payAmount) || 0);
+    if (amount <= 0) {
+      setPayError('Masukkan nominal pembayaran lebih dari Rp 0.');
+      return;
+    }
+    try {
+      await onRecordPayment(payTarget.id, amount, payNote);
+      onNotify(
+        `Cicilan ${formatRupiah(Math.min(amount, payTarget.debtBalance))} dari ${payTarget.name} dicatat.`
+      );
+      setPayTarget(null);
+      setPayAmount('');
+      setPayNote('');
+      setPayError('');
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : 'Gagal mencatat cicilan.');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight">Buku Kasbon</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Catatan piutang &amp; tagihan WhatsApp pelanggan
+          </p>
+        </div>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+          onClick={() => setAddOpen(true)}
+        >
+          <UserPlus size={16} /> Pelanggan
+        </button>
+      </div>
+
+      <div className="rounded-2xl bg-gradient-to-r from-[#0D2F2D] to-[#115E59] text-white p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="block text-xs text-teal-100/80">Total Piutang Aktif</span>
+          <strong className="text-2xl font-extrabold tabular-nums">
+            {formatRupiah(totalDebt)}
+          </strong>
+        </div>
+        <span className="px-3 py-1 rounded-full bg-white/10 text-xs font-bold tabular-nums">
+          {activeDebtorsCount} pelanggan belum lunas
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search
+            size={17}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+          />
+          <input
+            type="search"
+            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] text-sm"
+            placeholder="Cari nama atau nomor WA..."
+            aria-label="Cari pelanggan"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-0.5">
+          {(
+            [
+              ['all', 'Semua'],
+              ['due', 'Belum Lunas'],
+              ['paid', 'Lunas'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
+                statusFilter === key
+                  ? 'bg-[#0F766E] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+              onClick={() => setStatusFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filteredCustomers.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          <Users size={32} className="mx-auto mb-2 opacity-60" />
+          Belum ada data pelanggan kasbon sesuai filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filteredCustomers.map((c) => {
+            const hasDebt = c.debtBalance > 0;
+            return (
+              <article
+                key={c.id}
+                className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-extrabold">{c.name}</h2>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          hasDebt
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        }`}
+                      >
+                        {hasDebt ? 'Belum Lunas' : 'Lunas'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                      {c.phone || 'Belum ada nomor WA'}
+                    </p>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <span className="block text-[10px] text-slate-400">Sisa Kasbon</span>
+                    <strong
+                      className={`text-base font-extrabold ${
+                        hasDebt
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      {formatRupiah(c.debtBalance)}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {hasDebt ? (
+                    <>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-xs font-bold cursor-pointer"
+                        onClick={() => {
+                          setPayTarget(c);
+                          setPayAmount(String(c.debtBalance));
+                          setPayNote('');
+                          setPayError('');
+                        }}
+                      >
+                        <Wallet size={14} /> Bayar Cicilan
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                        onClick={() =>
+                          window.open(
+                            buildWhatsAppKasbonUrl(c, settings),
+                            '_blank',
+                            'noopener,noreferrer'
+                          )
+                        }
+                      >
+                        <MessageCircle size={14} /> Tagih WA
+                      </button>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 size={14} /> Saldo Bersih
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-900/10 dark:border-white/10 text-xs font-bold hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+                    onClick={() => setHistoryTarget(c)}
+                  >
+                    <History size={14} /> Riwayat
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <ModalDialog
+        open={addOpen}
+        title="Tambah Pelanggan Kasbon"
+        onClose={() => setAddOpen(false)}
+        size="sm"
+      >
+        <form onSubmit={handleAddCustomer} className="space-y-3">
+          <div>
+            <label htmlFor="new-cust-name" className="block text-xs font-bold mb-1">
+              Nama Pelanggan / Warung *
+            </label>
+            <input
+              id="new-cust-name"
+              type="text"
+              required
+              autoFocus
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              placeholder="Contoh: Bu Siti"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="new-cust-phone" className="block text-xs font-bold mb-1">
+              Nomor WhatsApp
+            </label>
+            <input
+              id="new-cust-phone"
+              type="tel"
+              inputMode="tel"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+              placeholder="0812xxxxxxxx"
+              value={newPhone}
+              onChange={(e) => setNewPhone(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              className="min-h-[40px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 text-sm font-semibold cursor-pointer"
+              onClick={() => setAddOpen(false)}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+            >
+              Simpan
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(payTarget)}
+        title={payTarget ? `Bayar Kasbon: ${payTarget.name}` : 'Bayar Kasbon'}
+        onClose={() => setPayTarget(null)}
+        size="sm"
+      >
+        {payTarget ? (
+          <form onSubmit={handlePaySubmit} className="space-y-3">
+            <div className="rounded-xl bg-slate-100 dark:bg-white/5 p-3 text-xs tabular-nums">
+              Sisa utang saat ini:{' '}
+              <strong className="text-sm">{formatRupiah(payTarget.debtBalance)}</strong>
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="kasbon-pay-amount" className="text-xs font-bold">
+                  Nominal Cicilan (Rp) *
+                </label>
+                <button
+                  type="button"
+                  className="text-xs font-bold text-[#0F766E] dark:text-teal-300 cursor-pointer"
+                  onClick={() => setPayAmount(String(payTarget.debtBalance))}
+                >
+                  Bayar Lunas
+                </button>
+              </div>
+              <input
+                id="kasbon-pay-amount"
+                type="number"
+                min="1"
+                required
+                autoFocus
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm font-bold tabular-nums"
+                value={payAmount}
+                onChange={(e) => setPayAmount(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="kasbon-pay-note" className="block text-xs font-bold mb-1">
+                Catatan (opsional)
+              </label>
+              <input
+                id="kasbon-pay-note"
+                type="text"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                placeholder="Mis: Transfer BCA / Tunai"
+                value={payNote}
+                onChange={(e) => setPayNote(e.target.value)}
+              />
+            </div>
+            {payError ? (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-2.5 text-xs font-semibold text-rose-700 dark:text-rose-300"
+              >
+                {payError}
+              </div>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="min-h-[40px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 text-sm font-semibold cursor-pointer"
+                onClick={() => setPayTarget(null)}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+              >
+                Catat Pembayaran
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(historyTarget)}
+        title={historyTarget ? `Riwayat: ${historyTarget.name}` : 'Riwayat Kasbon'}
+        onClose={() => setHistoryTarget(null)}
+        size="md"
+      >
+        {historyTarget ? (
+          <div className="space-y-2">
+            {customerHistory.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Belum ada catatan transaksi kasbon.
+              </p>
+            ) : (
+              customerHistory.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between gap-3 py-2 border-b border-slate-900/10 dark:border-white/10 last:border-0 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          entry.type === 'debt'
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                            : entry.type === 'payment'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {entry.type === 'debt'
+                          ? 'Utang Baru'
+                          : entry.type === 'payment'
+                            ? 'Cicilan'
+                            : 'Batal'}
+                      </span>
+                      <span className="text-slate-400 tabular-nums">
+                        {formatDateTimeID(entry.createdAt)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5">{entry.note}</div>
+                  </div>
+                  <strong className="tabular-nums">
+                    {entry.type === 'debt' ? '+' : '-'}
+                    {formatRupiah(entry.amount)}
+                  </strong>
+                </div>
+              ))
+            )}
+          </div>
+        ) : null}
+      </ModalDialog>
+    </div>
+  );
+}

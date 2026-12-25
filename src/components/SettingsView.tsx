@@ -1,0 +1,417 @@
+import { useRef, useState } from 'react';
+import {
+  Copy,
+  Download,
+  ImagePlus,
+  KeyRound,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { compressImageFile } from '../core/imageCompress.ts';
+import { formatDateTimeID, validateBackupPayload } from '../core/pos.ts';
+import type { BackupPayload, StoreSettings } from '../types.ts';
+import { ModalDialog } from './ModalDialog.tsx';
+
+interface SettingsViewProps {
+  settings: StoreSettings;
+  onSaveSettings: (next: StoreSettings) => Promise<void>;
+  onExportBackup: () => Promise<BackupPayload>;
+  onRestoreBackup: (payload: BackupPayload) => Promise<void>;
+  onResetDemo: () => Promise<void>;
+  onNotify: (msg: string) => void;
+}
+
+function downloadJson(filename: string, data: unknown): void {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function SettingsView({
+  settings,
+  onSaveSettings,
+  onExportBackup,
+  onRestoreBackup,
+  onResetDemo,
+  onNotify,
+}: SettingsViewProps) {
+  const [form, setForm] = useState<StoreSettings>(settings);
+  const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+
+  const qrisInputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSaveSettings({
+      ...form,
+      storeName: form.storeName.trim() || 'Warung Berkah Jaya',
+      storeAddress: form.storeAddress.trim(),
+      storePhone: form.storePhone.trim(),
+      bankInfo: form.bankInfo.trim(),
+      receiptFooter: form.receiptFooter.trim(),
+      printerWidth: form.printerWidth === 80 ? 80 : 58,
+    });
+    onNotify('Pengaturan toko & QRIS disimpan.');
+  };
+
+  const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 480, 0.85);
+      setForm((s) => ({ ...s, qrisImageUrl: compressed }));
+      onNotify('Gambar QRIS dimuat. Klik Simpan Pengaturan untuk menyimpan.');
+    } catch {
+      onNotify('Gagal memproses gambar QRIS.');
+    }
+  };
+
+  const handleCopyDeviceId = async () => {
+    try {
+      await navigator.clipboard.writeText(settings.deviceId);
+      onNotify(`ID Perangkat ${settings.deviceId} disalin.`);
+    } catch {
+      onNotify(`ID Perangkat Anda: ${settings.deviceId}`);
+    }
+  };
+
+  const handleExportJson = async () => {
+    const payload = await onExportBackup();
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadJson(`backup-kasirwarung-${stamp}.json`, payload);
+    onNotify('Cadangan penuh JSON berhasil diunduh.');
+  };
+
+  const handlePickBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as unknown;
+      if (!validateBackupPayload(parsed)) {
+        onNotify('Format file cadangan JSON tidak cocok.');
+        return;
+      }
+      setPendingRestore(parsed);
+    } catch {
+      onNotify('Gagal membaca file JSON.');
+    }
+  };
+
+  return (
+    <div className="space-y-4 max-w-3xl">
+      <div>
+        <h1 className="text-xl font-extrabold tracking-tight">Pengaturan &amp; Cadangan</h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Profil warung, QRIS statis, ID lisensi offline, dan cadangan data lokal
+        </p>
+      </div>
+
+      {/* Offline License / Device ID */}
+      <div className="rounded-2xl bg-gradient-to-r from-[#0D2F2D] to-[#115E59] text-white p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
+            <KeyRound size={20} className="text-[#10B981]" />
+          </div>
+          <div>
+            <span className="block text-[11px] text-teal-100/80">
+              ID Perangkat Lisensi Offline
+            </span>
+            <strong className="text-lg font-extrabold tracking-wider tabular-nums">
+              {settings.deviceId}
+            </strong>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#10B981] text-slate-950 text-xs font-extrabold cursor-pointer"
+          onClick={() => void handleCopyDeviceId()}
+        >
+          <Copy size={14} /> Salin ID Perangkat
+        </button>
+      </div>
+
+      {/* Store Settings Form */}
+      <form
+        onSubmit={handleSave}
+        className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3.5"
+      >
+        <h2 className="text-sm font-extrabold">Identitas Warung, Transfer &amp; Struk</h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="set-store-name" className="block text-xs font-bold mb-1">
+              Nama Warung / Toko *
+            </label>
+            <input
+              id="set-store-name"
+              type="text"
+              required
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              value={form.storeName}
+              onChange={(e) => setForm((s) => ({ ...s, storeName: e.target.value }))}
+            />
+          </div>
+          <div>
+            <label htmlFor="set-store-phone" className="block text-xs font-bold mb-1">
+              Nomor WA / Telepon Toko
+            </label>
+            <input
+              id="set-store-phone"
+              type="tel"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+              value={form.storePhone}
+              onChange={(e) => setForm((s) => ({ ...s, storePhone: e.target.value }))}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="set-store-addr" className="block text-xs font-bold mb-1">
+            Alamat Warung
+          </label>
+          <input
+            id="set-store-addr"
+            type="text"
+            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+            value={form.storeAddress}
+            onChange={(e) => setForm((s) => ({ ...s, storeAddress: e.target.value }))}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="set-bank-info" className="block text-xs font-bold mb-1">
+            Info Rekening / E-Wallet Transfer
+          </label>
+          <input
+            id="set-bank-info"
+            type="text"
+            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+            placeholder="Mis: BCA 1234567890 a.n. Warung Berkah • DANA 0812..."
+            value={form.bankInfo}
+            onChange={(e) => setForm((s) => ({ ...s, bankInfo: e.target.value }))}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="set-footer" className="block text-xs font-bold mb-1">
+              Catatan Kaki Struk
+            </label>
+            <input
+              id="set-footer"
+              type="text"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              value={form.receiptFooter}
+              onChange={(e) =>
+                setForm((s) => ({ ...s, receiptFooter: e.target.value }))
+              }
+            />
+          </div>
+          <div>
+            <label htmlFor="set-printer-width" className="block text-xs font-bold mb-1">
+              Ukuran Kertas Thermal
+            </label>
+            <select
+              id="set-printer-width"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              value={form.printerWidth}
+              onChange={(e) =>
+                setForm((s) => ({
+                  ...s,
+                  printerWidth: Number(e.target.value) === 80 ? 80 : 58,
+                }))
+              }
+            >
+              <option value={58}>58 mm (32 karakter)</option>
+              <option value={80}>80 mm (48 karakter)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Static QRIS Upload */}
+        <div className="rounded-xl border border-slate-900/10 dark:border-white/10 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {form.qrisImageUrl ? (
+              <img
+                src={form.qrisImageUrl}
+                alt="QRIS Statis Warung"
+                className="h-16 w-16 rounded-lg object-contain bg-white border border-slate-900/10"
+              />
+            ) : (
+              <div className="h-16 w-16 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center text-xs text-slate-400">
+                QRIS
+              </div>
+            )}
+            <div className="text-xs">
+              <strong className="block">Foto QRIS Statis Warung</strong>
+              <span className="text-slate-500 dark:text-slate-400">
+                Ditampilkan otomatis saat kasir memilih metode bayar QRIS.
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer"
+              onClick={() => qrisInputRef.current?.click()}
+            >
+              <ImagePlus size={14} /> Unggah QRIS
+            </button>
+            {form.qrisImageUrl ? (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
+                onClick={() => setForm((s) => ({ ...s, qrisImageUrl: '' }))}
+              >
+                <Trash2 size={14} />
+              </button>
+            ) : null}
+            <input
+              ref={qrisInputRef}
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={handleQrisUpload}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+          >
+            <Save size={16} /> Simpan Pengaturan
+          </button>
+        </div>
+      </form>
+
+      {/* Backup & Reset */}
+      <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3">
+        <h2 className="text-sm font-extrabold">Cadangan &amp; Pulihkan Data Offline</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Seluruh data transaksi, stok, dan kasbon tersimpan di HP ini. Unduh cadangan
+          JSON secara rutin agar aman saat ganti perangkat.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-xs font-bold cursor-pointer"
+            onClick={() => void handleExportJson()}
+          >
+            <Download size={15} /> Unduh Cadangan JSON
+          </button>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+            onClick={() => backupInputRef.current?.click()}
+          >
+            <Upload size={15} /> Pulihkan Cadangan JSON
+          </button>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
+            onClick={() => setResetOpen(true)}
+          >
+            <RotateCcw size={15} /> Reset Data Demo
+          </button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="visually-hidden"
+            onChange={handlePickBackup}
+          />
+        </div>
+      </div>
+
+      <ModalDialog
+        open={Boolean(pendingRestore)}
+        title="Pulihkan Cadangan Data?"
+        onClose={() => setPendingRestore(null)}
+        size="sm"
+      >
+        {pendingRestore ? (
+          <div className="space-y-4">
+            <p className="text-sm">
+              Pulihkan data dari file tanggal{' '}
+              <strong>{formatDateTimeID(pendingRestore.exportedAt)}</strong>? Data saat
+              ini akan diganti dengan {pendingRestore.products.length} produk dan{' '}
+              {pendingRestore.transactions.length} transaksi.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                autoFocus
+                className="min-h-[40px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 text-sm font-semibold cursor-pointer"
+                onClick={() => setPendingRestore(null)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+                onClick={async () => {
+                  await onRestoreBackup(pendingRestore);
+                  setPendingRestore(null);
+                  onNotify('Data berhasil dipulihkan dari file cadangan.');
+                }}
+              >
+                Pulihkan Sekarang
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </ModalDialog>
+
+      <ModalDialog
+        open={resetOpen}
+        title="Reset ke Data Demo?"
+        onClose={() => setResetOpen(false)}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm">
+            Seluruh transaksi, kasbon, dan perubahan produk saat ini akan dihapus dan
+            dikembalikan ke 14 barang contoh warung Indonesia.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              autoFocus
+              className="min-h-[40px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 text-sm font-semibold cursor-pointer"
+              onClick={() => setResetOpen(false)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+              onClick={async () => {
+                await onResetDemo();
+                setResetOpen(false);
+                onNotify('Data demo berhasil di-reset.');
+              }}
+            >
+              Ya, Reset Demo
+            </button>
+          </div>
+        </div>
+      </ModalDialog>
+    </div>
+  );
+}

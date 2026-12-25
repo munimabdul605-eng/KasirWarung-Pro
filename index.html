@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var s = localStorage.getItem('kw-color-scheme');
+        var m = document.querySelector('meta[name="color-scheme"]');
+        if (s === 'dark' || s === 'light') {
+          if (m) m.content = s;
+          document.documentElement.classList.toggle('dark', s === 'dark');
+        } else if (
+          window.matchMedia &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches
+        ) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {}
+    </script>
+    <meta name="theme-color" content="#0F766E" />
+    <meta
+      name="description"
+      content="KasirWarung Pro — Aplikasi kasir offline-first untuk warung sembako dan toko grosir di Indonesia."
+    />
+    <title>KasirWarung Pro — Kasir Sembako &amp; Grosir Offline</title>
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

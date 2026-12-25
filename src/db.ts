@@ -1,0 +1,517 @@
+import Dexie, { type Table } from 'dexie';
+import {
+  createDefaultSettings,
+  SEED_CUSTOMERS,
+  SEED_KASBON_ENTRIES,
+  SEED_PRODUCTS,
+} from './data/seed.ts';
+import { restoreStockForVoid, roundMoney, roundStock } from './core/pos.ts';
+import type {
+  BackupPayload,
+  Customer,
+  HeldCart,
+  KasbonEntry,
+  Product,
+  SaleTransaction,
+  StoreSettings,
+} from './types.ts';
+
+type SettingsRecord = StoreSettings & { id: string };
+
+class KasirWarungDB extends Dexie {
+  products!: Table<Product, string>;
+  transactions!: Table<SaleTransaction, string>;
+  customers!: Table<Customer, string>;
+  kasbonEntries!: Table<KasbonEntry, string>;
+  heldCarts!: Table<HeldCart, string>;
+  settings!: Table<SettingsRecord, string>;
+
+  constructor() {
+    super('kasirwarung_pro_v2');
+    this.version(1).stores({
+      products: 'id, barcode, category, name',
+      transactions: 'id, receiptNo, createdAt, paymentMethod',
+      customers: 'id, name',
+      kasbonEntries: 'id, customerId, createdAt',
+      heldCarts: 'id, createdAt',
+      settings: 'id',
+    });
+  }
+}
+
+export interface AppDatabaseSnapshot {
+  products: Product[];
+  transactions: SaleTransaction[];
+  customers: Customer[];
+  kasbonEntries: KasbonEntry[];
+  heldCarts: HeldCart[];
+  settings: StoreSettings;
+}
+
+const FALLBACK_KEY = 'kw_pro_fallback_v2';
+let useLocalStorageFallback = false;
+let dbInstance: KasirWarungDB | null = null;
+
+function getDb(): KasirWarungDB {
+  if (!dbInstance) {
+    dbInstance = new KasirWarungDB();
+  }
+  return dbInstance;
+}
+
+function readFallback(): AppDatabaseSnapshot {
+  try {
+    const raw = localStorage.getItem(FALLBACK_KEY);
+    if (raw) {
+      return JSON.parse(raw) as AppDatabaseSnapshot;
+    }
+  } catch {
+    // Ignore parse error and re-seed
+  }
+  const initial: AppDatabaseSnapshot = {
+    products: structuredClone(SEED_PRODUCTS),
+    transactions: [],
+    customers: structuredClone(SEED_CUSTOMERS),
+    kasbonEntries: structuredClone(SEED_KASBON_ENTRIES),
+    heldCarts: [],
+    settings: createDefaultSettings(),
+  };
+  writeFallback(initial);
+  return initial;
+}
+
+function writeFallback(snap: AppDatabaseSnapshot): void {
+  localStorage.setItem(FALLBACK_KEY, JSON.stringify(snap));
+}
+
+function sortSnapshot(snap: AppDatabaseSnapshot): AppDatabaseSnapshot {
+  return {
+    products: [...snap.products].sort((a, b) => a.name.localeCompare(b.name, 'id')),
+    transactions: [...snap.transactions].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    ),
+    customers: [...snap.customers].sort((a, b) => a.name.localeCompare(b.name, 'id')),
+    kasbonEntries: [...snap.kasbonEntries].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    ),
+    heldCarts: [...snap.heldCarts].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    ),
+    settings: snap.settings,
+  };
+}
+
+async function seedDexie(db: KasirWarungDB): Promise<void> {
+  const defaultSettings = createDefaultSettings();
+  await db.transaction(
+    'rw',
+    [db.products, db.customers, db.kasbonEntries, db.settings],
+    async () => {
+      await db.products.bulkPut(SEED_PRODUCTS);
+      await db.customers.bulkPut(SEED_CUSTOMERS);
+      await db.kasbonEntries.bulkPut(SEED_KASBON_ENTRIES);
+      await db.settings.put({ id: 'main', ...defaultSettings });
+    }
+  );
+}
+
+async function readDexieSnapshot(db: KasirWarungDB): Promise<AppDatabaseSnapshot> {
+  const [products, transactions, customers, kasbonEntries, heldCarts, settingsRec] =
+    await Promise.all([
+      db.products.toArray(),
+      db.transactions.toArray(),
+      db.customers.toArray(),
+      db.kasbonEntries.toArray(),
+      db.heldCarts.toArray(),
+      db.settings.get('main'),
+    ]);
+
+  const settings: StoreSettings = settingsRec
+    ? {
+        storeName: settingsRec.storeName,
+        storeAddress: settingsRec.storeAddress,
+        storePhone: settingsRec.storePhone,
+        bankInfo: settingsRec.bankInfo ?? '',
+        receiptFooter: settingsRec.receiptFooter,
+        qrisImageUrl: settingsRec.qrisImageUrl ?? '',
+        printerWidth: settingsRec.printerWidth === 80 ? 80 : 58,
+        deviceId: settingsRec.deviceId || createDefaultSettings().deviceId,
+        soundEnabled: settingsRec.soundEnabled ?? true,
+      }
+    : createDefaultSettings();
+
+  return sortSnapshot({
+    products,
+    transactions,
+    customers,
+    kasbonEntries,
+    heldCarts,
+    settings,
+  });
+}
+
+export async function initAndLoadStore(): Promise<AppDatabaseSnapshot> {
+  if (useLocalStorageFallback) {
+    return sortSnapshot(readFallback());
+  }
+  try {
+    const db = getDb();
+    await db.open();
+    const [settingsRec, prodCount] = await Promise.all([
+      db.settings.get('main'),
+      db.products.count(),
+    ]);
+    if (!settingsRec && prodCount === 0) {
+      await seedDexie(db);
+    }
+    return await readDexieSnapshot(db);
+  } catch {
+    useLocalStorageFallback = true;
+    return sortSnapshot(readFallback());
+  }
+}
+
+export async function upsertProduct(product: Product): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    const idx = snap.products.findIndex((p) => p.id === product.id);
+    if (idx === -1) snap.products.push(product);
+    else snap.products[idx] = product;
+    writeFallback(snap);
+    return;
+  }
+  await getDb().products.put(product);
+}
+
+export async function toggleProductFavorite(productId: string): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.products = snap.products.map((p) =>
+      p.id === productId ? { ...p, isFavorite: !p.isFavorite } : p
+    );
+    writeFallback(snap);
+    return;
+  }
+  const db = getDb();
+  const prod = await db.products.get(productId);
+  if (prod) {
+    await db.products.update(productId, { isFavorite: !prod.isFavorite });
+  }
+}
+
+export async function deleteProduct(productId: string): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.products = snap.products.filter((p) => p.id !== productId);
+    writeFallback(snap);
+    return;
+  }
+  await getDb().products.delete(productId);
+}
+
+export async function adjustProductStock(
+  productId: string,
+  delta: number
+): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.products = snap.products.map((p) =>
+      p.id === productId
+        ? { ...p, stock: roundStock(p.stock + delta), updatedAt: new Date().toISOString() }
+        : p
+    );
+    writeFallback(snap);
+    return;
+  }
+  const db = getDb();
+  const existing = await db.products.get(productId);
+  if (!existing) return;
+  await db.products.put({
+    ...existing,
+    stock: roundStock(existing.stock + delta),
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function commitSale(
+  sale: SaleTransaction,
+  updatedProducts: Product[],
+  kasbonEntry?: KasbonEntry,
+  updatedCustomer?: Customer
+): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.transactions.unshift(sale);
+    const updatedMap = new Map(updatedProducts.map((p) => [p.id, p]));
+    snap.products = snap.products.map((p) => updatedMap.get(p.id) ?? p);
+    if (kasbonEntry) snap.kasbonEntries.unshift(kasbonEntry);
+    if (updatedCustomer) {
+      const idx = snap.customers.findIndex((c) => c.id === updatedCustomer.id);
+      if (idx === -1) snap.customers.push(updatedCustomer);
+      else snap.customers[idx] = updatedCustomer;
+    }
+    writeFallback(snap);
+    return;
+  }
+
+  const db = getDb();
+  await db.transaction(
+    'rw',
+    [db.transactions, db.products, db.customers, db.kasbonEntries],
+    async () => {
+      await db.transactions.put(sale);
+      await db.products.bulkPut(updatedProducts);
+      if (kasbonEntry) await db.kasbonEntries.put(kasbonEntry);
+      if (updatedCustomer) await db.customers.put(updatedCustomer);
+    }
+  );
+}
+
+export async function voidSale(txId: string): Promise<void> {
+  const now = new Date().toISOString();
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    const sale = snap.transactions.find((t) => t.id === txId);
+    if (!sale || sale.voidedAt) return;
+    sale.voidedAt = now;
+    snap.products = restoreStockForVoid(snap.products, sale.items, now);
+    if (sale.paymentMethod === 'kasbon' && sale.customerId) {
+      snap.customers = snap.customers.map((c) =>
+        c.id === sale.customerId
+          ? {
+              ...c,
+              debtBalance: Math.max(0, roundMoney(c.debtBalance - sale.total)),
+              updatedAt: now,
+            }
+          : c
+      );
+      snap.kasbonEntries.unshift({
+        id: `kasbon-void-${crypto.randomUUID()}`,
+        customerId: sale.customerId,
+        type: 'void',
+        amount: sale.total,
+        receiptNo: sale.receiptNo,
+        note: `Pembatalan struk ${sale.receiptNo}`,
+        createdAt: now,
+      });
+    }
+    writeFallback(snap);
+    return;
+  }
+
+  const db = getDb();
+  await db.transaction(
+    'rw',
+    [db.transactions, db.products, db.customers, db.kasbonEntries],
+    async () => {
+      const sale = await db.transactions.get(txId);
+      if (!sale || sale.voidedAt) return;
+      const allProducts = await db.products.toArray();
+      const restored = restoreStockForVoid(allProducts, sale.items, now);
+      await db.products.bulkPut(restored);
+      await db.transactions.put({ ...sale, voidedAt: now });
+
+      if (sale.paymentMethod === 'kasbon' && sale.customerId) {
+        const cust = await db.customers.get(sale.customerId);
+        if (cust) {
+          await db.customers.put({
+            ...cust,
+            debtBalance: Math.max(0, roundMoney(cust.debtBalance - sale.total)),
+            updatedAt: now,
+          });
+        }
+        await db.kasbonEntries.put({
+          id: `kasbon-void-${crypto.randomUUID()}`,
+          customerId: sale.customerId,
+          type: 'void',
+          amount: sale.total,
+          receiptNo: sale.receiptNo,
+          note: `Pembatalan struk ${sale.receiptNo}`,
+          createdAt: now,
+        });
+      }
+    }
+  );
+}
+
+export async function upsertCustomer(customer: Customer): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    const idx = snap.customers.findIndex((c) => c.id === customer.id);
+    if (idx === -1) snap.customers.push(customer);
+    else snap.customers[idx] = customer;
+    writeFallback(snap);
+    return;
+  }
+  await getDb().customers.put(customer);
+}
+
+export async function recordKasbonPayment(
+  customerId: string,
+  amount: number,
+  note: string
+): Promise<void> {
+  const safeAmount = roundMoney(amount);
+  if (safeAmount <= 0) {
+    throw new Error('Nominal pembayaran harus lebih dari 0.');
+  }
+  const now = new Date().toISOString();
+
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    const cust = snap.customers.find((c) => c.id === customerId);
+    if (!cust) throw new Error('Pelanggan tidak ditemukan.');
+    const applied = Math.min(safeAmount, Math.max(0, cust.debtBalance));
+    cust.debtBalance = Math.max(0, roundMoney(cust.debtBalance - applied));
+    cust.updatedAt = now;
+    snap.kasbonEntries.unshift({
+      id: `kasbon-pay-${crypto.randomUUID()}`,
+      customerId,
+      type: 'payment',
+      amount: applied,
+      note: note.trim() || 'Pembayaran kasbon',
+      createdAt: now,
+    });
+    writeFallback(snap);
+    return;
+  }
+
+  const db = getDb();
+  await db.transaction('rw', [db.customers, db.kasbonEntries], async () => {
+    const cust = await db.customers.get(customerId);
+    if (!cust) throw new Error('Pelanggan tidak ditemukan.');
+    const applied = Math.min(safeAmount, Math.max(0, cust.debtBalance));
+    await db.customers.put({
+      ...cust,
+      debtBalance: Math.max(0, roundMoney(cust.debtBalance - applied)),
+      updatedAt: now,
+    });
+    await db.kasbonEntries.put({
+      id: `kasbon-pay-${crypto.randomUUID()}`,
+      customerId,
+      type: 'payment',
+      amount: applied,
+      note: note.trim() || 'Pembayaran kasbon',
+      createdAt: now,
+    });
+  });
+}
+
+export async function saveHeldCart(held: HeldCart): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.heldCarts.unshift(held);
+    writeFallback(snap);
+    return;
+  }
+  await getDb().heldCarts.put(held);
+}
+
+export async function deleteHeldCart(id: string): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.heldCarts = snap.heldCarts.filter((h) => h.id !== id);
+    writeFallback(snap);
+    return;
+  }
+  await getDb().heldCarts.delete(id);
+}
+
+export async function saveSettings(settings: StoreSettings): Promise<void> {
+  if (useLocalStorageFallback) {
+    const snap = readFallback();
+    snap.settings = settings;
+    writeFallback(snap);
+    return;
+  }
+  await getDb().settings.put({ id: 'main', ...settings });
+}
+
+export async function exportBackupData(): Promise<BackupPayload> {
+  const snap = await initAndLoadStore();
+  return {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    settings: snap.settings,
+    products: snap.products,
+    transactions: snap.transactions,
+    customers: snap.customers,
+    kasbonEntries: snap.kasbonEntries,
+    heldCarts: snap.heldCarts,
+  };
+}
+
+export async function restoreBackupData(payload: BackupPayload): Promise<void> {
+  if (useLocalStorageFallback) {
+    writeFallback({
+      products: payload.products,
+      transactions: payload.transactions,
+      customers: payload.customers,
+      kasbonEntries: payload.kasbonEntries,
+      heldCarts: payload.heldCarts,
+      settings: payload.settings,
+    });
+    return;
+  }
+
+  const db = getDb();
+  await db.transaction(
+    'rw',
+    [
+      db.products,
+      db.transactions,
+      db.customers,
+      db.kasbonEntries,
+      db.heldCarts,
+      db.settings,
+    ],
+    async () => {
+      await Promise.all([
+        db.products.clear(),
+        db.transactions.clear(),
+        db.customers.clear(),
+        db.kasbonEntries.clear(),
+        db.heldCarts.clear(),
+        db.settings.clear(),
+      ]);
+      await db.products.bulkPut(payload.products);
+      await db.transactions.bulkPut(payload.transactions);
+      await db.customers.bulkPut(payload.customers);
+      await db.kasbonEntries.bulkPut(payload.kasbonEntries);
+      await db.heldCarts.bulkPut(payload.heldCarts);
+      await db.settings.put({ id: 'main', ...payload.settings });
+    }
+  );
+}
+
+export async function resetDemoData(): Promise<void> {
+  if (useLocalStorageFallback) {
+    localStorage.removeItem(FALLBACK_KEY);
+    readFallback();
+    return;
+  }
+
+  const db = getDb();
+  await db.transaction(
+    'rw',
+    [
+      db.products,
+      db.transactions,
+      db.customers,
+      db.kasbonEntries,
+      db.heldCarts,
+      db.settings,
+    ],
+    async () => {
+      await Promise.all([
+        db.products.clear(),
+        db.transactions.clear(),
+        db.customers.clear(),
+        db.kasbonEntries.clear(),
+        db.heldCarts.clear(),
+        db.settings.clear(),
+      ]);
+    }
+  );
+  await seedDexie(db);
+}
