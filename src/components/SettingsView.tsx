@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ChevronRight,
   Copy,
+  Database,
   Download,
   ImagePlus,
   KeyRound,
   Plus,
+  Printer,
+  QrCode,
   RotateCcw,
   Save,
+  Store,
+  Tags,
   Trash2,
   Upload,
   X,
@@ -20,6 +27,16 @@ import {
   type StoreSettings,
 } from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
+
+type SettingsSection = 'identitas' | 'pembayaran' | 'struk' | 'kategori' | 'data';
+
+const SECTION_TITLES: Record<SettingsSection, string> = {
+  identitas: 'Identitas Toko',
+  pembayaran: 'Pembayaran & QRIS',
+  struk: 'Struk & Printer',
+  kategori: 'Kategori Produk',
+  data: 'Data & Perangkat',
+};
 
 interface SettingsViewProps {
   settings: StoreSettings;
@@ -52,6 +69,7 @@ export function SettingsView({
   onResetDemo,
   onNotify,
 }: SettingsViewProps) {
+  const [activeSection, setActiveSection] = useState<SettingsSection | null>(null);
   const [form, setForm] = useState<StoreSettings>(settings);
   const [newCategory, setNewCategory] = useState('');
   const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
@@ -64,6 +82,19 @@ export function SettingsView({
   useEffect(() => {
     setForm(settings);
   }, [settings]);
+
+  const openSection = (section: SettingsSection) => {
+    setForm(settings);
+    setNewCategory('');
+    setActiveSection(section);
+    window.scrollTo({ top: 0 });
+  };
+
+  const closeSection = () => {
+    setForm(settings);
+    setNewCategory('');
+    setActiveSection(null);
+  };
 
   const sanitizeForSave = (candidate: StoreSettings): StoreSettings => {
     const cleanCategories = candidate.categories
@@ -96,6 +127,11 @@ export function SettingsView({
     onNotify(message);
   };
 
+  const handleSectionSave = async (e: React.FormEvent, message: string) => {
+    e.preventDefault();
+    await persistBusinessSettings(form, message);
+  };
+
   const handleAddCategory = () => {
     const clean = newCategory.trim();
     if (!clean) return;
@@ -123,14 +159,6 @@ export function SettingsView({
     );
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await persistBusinessSettings(
-      form,
-      'Pengaturan usaha, kategori & QRIS disimpan.'
-    );
-  };
-
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -139,7 +167,7 @@ export function SettingsView({
       const compressed = await compressImageFile(file, 320, 0.85);
       await persistBusinessSettings(
         { ...form, storeLogoUrl: compressed, showLogoOnReceipt: true },
-        'Logo warung disimpan & diaktifkan pada struk.'
+        'Logo toko disimpan & diaktifkan di struk.'
       );
     } catch {
       onNotify('Gagal memproses gambar logo.');
@@ -148,13 +176,13 @@ export function SettingsView({
 
   const handleToggleReceiptLogo = () => {
     if (!form.showLogoOnReceipt && !form.storeLogoUrl) {
-      onNotify('Unggah logo warung terlebih dahulu.');
+      onNotify('Unggah logo terlebih dahulu.');
       return;
     }
     const nextEnabled = !form.showLogoOnReceipt;
     void persistBusinessSettings(
       { ...form, showLogoOnReceipt: nextEnabled },
-      nextEnabled ? 'Logo ditampilkan di kop struk.' : 'Logo kop struk disembunyikan.'
+      nextEnabled ? 'Logo ditampilkan di struk.' : 'Logo disembunyikan dari struk.'
     );
   };
 
@@ -164,8 +192,10 @@ export function SettingsView({
     if (!file) return;
     try {
       const compressed = await compressImageFile(file, 480, 0.85);
-      setForm((s) => ({ ...s, qrisImageUrl: compressed }));
-      onNotify('Gambar QRIS dimuat. Klik Simpan Pengaturan untuk menyimpan.');
+      await persistBusinessSettings(
+        { ...form, qrisImageUrl: compressed },
+        'Foto QRIS disimpan.'
+      );
     } catch {
       onNotify('Gagal memproses gambar QRIS.');
     }
@@ -176,7 +206,7 @@ export function SettingsView({
       await navigator.clipboard.writeText(settings.deviceId);
       onNotify(`ID Perangkat ${settings.deviceId} disalin.`);
     } catch {
-      onNotify(`ID Perangkat Anda: ${settings.deviceId}`);
+      onNotify(`ID Perangkat: ${settings.deviceId}`);
     }
   };
 
@@ -184,7 +214,7 @@ export function SettingsView({
     const payload = await onExportBackup();
     const stamp = new Date().toISOString().slice(0, 10);
     downloadJson(`backup-kasirwarung-${stamp}.json`, payload);
-    onNotify('Cadangan penuh JSON berhasil diunduh.');
+    onNotify('Cadangan JSON diunduh.');
   };
 
   const handlePickBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -203,364 +233,530 @@ export function SettingsView({
     }
   };
 
+  const menuSections: Array<{
+    id: SettingsSection;
+    title: string;
+    summary: string;
+    icon: typeof Store;
+  }> = [
+    {
+      id: 'identitas',
+      title: 'Identitas Toko',
+      summary:
+        settings.storeLogoUrl && settings.showLogoOnReceipt
+          ? `${settings.storeName} · Logo aktif`
+          : settings.storeName,
+      icon: Store,
+    },
+    {
+      id: 'pembayaran',
+      title: 'Pembayaran & QRIS',
+      summary: [
+        settings.qrisImageUrl ? 'QRIS aktif' : 'QRIS belum diatur',
+        settings.bankInfo ? 'Transfer aktif' : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      icon: QrCode,
+    },
+    {
+      id: 'struk',
+      title: 'Struk & Printer',
+      summary: `Kertas ${settings.printerWidth} mm`,
+      icon: Printer,
+    },
+    {
+      id: 'kategori',
+      title: 'Kategori Produk',
+      summary: `${settings.categories.length} kategori`,
+      icon: Tags,
+    },
+    {
+      id: 'data',
+      title: 'Data & Perangkat',
+      summary: `Cadangan JSON · ${settings.deviceId}`,
+      icon: Database,
+    },
+  ];
+
   return (
-    <div className="space-y-4 max-w-3xl">
-      <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-[#09090B] dark:text-white">
-          Pengaturan &amp; Cadangan
-        </h1>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Profil usaha, QRIS statis, ID lisensi offline, dan cadangan data lokal
-        </p>
-      </div>
+    <div className="space-y-4 max-w-2xl">
+      {activeSection === null ? (
+        <>
+          <h1 className="text-xl font-extrabold tracking-tight text-[#09090B] dark:text-white">
+            Pengaturan
+          </h1>
 
-      {/* Offline License / Device ID */}
-      <div className="rounded-[24px] bg-[#09090B] dark:bg-[#16161A] dark:border dark:border-white/10 text-white p-5 flex flex-wrap items-center justify-between gap-3 shadow-[0_14px_30px_rgba(9,9,11,0.14)]">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-white/10 flex items-center justify-center">
-            <KeyRound size={19} className="text-white" />
+          <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-2 space-y-1.5">
+            {menuSections.map(({ id, title, summary, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => openSection(id)}
+                className="w-full flex items-center gap-3.5 rounded-[18px] bg-white dark:bg-[#1F1F24] hover:bg-zinc-50 dark:hover:bg-[#26262C] active:scale-[0.99] px-3.5 py-3 text-left transition cursor-pointer"
+              >
+                <span className="h-10 w-10 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-[#09090B] dark:text-white inline-flex items-center justify-center shrink-0">
+                  <Icon size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <strong className="block text-sm font-bold text-[#09090B] dark:text-white truncate">
+                    {title}
+                  </strong>
+                  <span className="block text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                    {summary}
+                  </span>
+                </div>
+                <ChevronRight size={17} className="text-zinc-400 shrink-0" />
+              </button>
+            ))}
           </div>
-          <div>
-            <span className="block text-[11px] text-zinc-400">
-              ID Perangkat Lisensi Offline
-            </span>
-            <strong className="text-lg font-extrabold tracking-wider tabular-nums">
-              {settings.deviceId}
-            </strong>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-white hover:bg-zinc-100 text-[#09090B] text-xs font-extrabold cursor-pointer"
-          onClick={() => void handleCopyDeviceId()}
-        >
-          <Copy size={14} /> Salin ID Perangkat
-        </button>
-      </div>
-
-      {/* Store Settings Form */}
-      <form
-        onSubmit={handleSave}
-        className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-4"
-      >
-        {/* Locked Warung/Grosir Category Settings */}
-        <div className="space-y-3 pb-4 border-b border-black/[0.06] dark:border-white/10">
-          <div>
-            <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
-              Kategori Produk Warung &amp; Grosir
-            </h2>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Mode Kasir Warung &amp; Grosir (eceran, grosir/pack, scan barcode &amp; buku kasbon aktif).
-            </p>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              aria-label="Kembali ke menu pengaturan"
+              onClick={closeSection}
+              className="h-10 w-10 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] hover:bg-zinc-200/80 dark:hover:bg-white/10 text-[#09090B] dark:text-white inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <h1 className="text-lg font-extrabold tracking-tight text-[#09090B] dark:text-white">
+              {SECTION_TITLES[activeSection]}
+            </h1>
           </div>
 
-          <div className="space-y-1.5">
-            <span className="block text-xs font-bold">
-              Kategori Produk ({form.categories.length})
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {form.categories.map((cat) => (
-                <span
-                  key={cat}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white dark:bg-[#1F1F24] text-xs font-semibold"
+          {activeSection === 'identitas' ? (
+            <form
+              onSubmit={(e) => void handleSectionSave(e, 'Identitas toko disimpan.')}
+              className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-4"
+            >
+              <div className="rounded-[18px] bg-white dark:bg-[#1F1F24] p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {form.storeLogoUrl ? (
+                      <img
+                        src={form.storeLogoUrl}
+                        alt="Logo Toko"
+                        className="h-14 w-14 rounded-2xl object-contain bg-white p-1 border border-black/[0.06] shrink-0"
+                      />
+                    ) : (
+                      <div className="h-14 w-14 rounded-2xl bg-[#F4F5F7] dark:bg-[#16161A] flex items-center justify-center text-zinc-400 shrink-0">
+                        <Store size={20} />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <strong className="block text-sm font-bold text-[#09090B] dark:text-white">
+                        Logo Toko
+                      </strong>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                        {form.storeLogoUrl ? 'Tersimpan' : 'Belum diunggah'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-xs font-bold cursor-pointer"
+                      onClick={() => logoInputRef.current?.click()}
+                    >
+                      <ImagePlus size={14} /> {form.storeLogoUrl ? 'Ganti' : 'Unggah'}
+                    </button>
+                    {form.storeLogoUrl ? (
+                      <button
+                        type="button"
+                        aria-label="Hapus logo toko"
+                        className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 cursor-pointer"
+                        onClick={() =>
+                          void persistBusinessSettings(
+                            { ...form, storeLogoUrl: '', showLogoOnReceipt: false },
+                            'Logo toko dihapus.'
+                          )
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-black/[0.06] dark:border-white/10">
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <span className="text-xs font-bold text-[#09090B] dark:text-white">
+                      Tampilkan di struk
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={form.showLogoOnReceipt}
+                      onChange={handleToggleReceiptLogo}
+                      className="peer visually-hidden"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-zinc-300 dark:bg-zinc-700 peer-checked:bg-[#09090B] dark:peer-checked:bg-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#09090B] dark:peer-focus-visible:outline-white transition-colors"
+                    >
+                      <span
+                        className={`inline-block h-5 w-5 rounded-full transition-transform ${
+                          form.showLogoOnReceipt
+                            ? 'translate-x-6 bg-white dark:bg-[#09090B]'
+                            : 'translate-x-1 bg-white dark:bg-zinc-200'
+                        }`}
+                      />
+                    </span>
+                  </label>
+                </div>
+
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="visually-hidden"
+                  onChange={handleLogoUpload}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="set-store-name" className="block text-xs font-bold mb-1">
+                    Nama Toko *
+                  </label>
+                  <input
+                    id="set-store-name"
+                    type="text"
+                    required
+                    className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
+                    value={form.storeName}
+                    onChange={(e) => setForm((s) => ({ ...s, storeName: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="set-store-phone" className="block text-xs font-bold mb-1">
+                    Nomor Telepon / WA
+                  </label>
+                  <input
+                    id="set-store-phone"
+                    type="tel"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm tabular-nums"
+                    value={form.storePhone}
+                    onChange={(e) => setForm((s) => ({ ...s, storePhone: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="set-store-addr" className="block text-xs font-bold mb-1">
+                  Alamat
+                </label>
+                <input
+                  id="set-store-addr"
+                  type="text"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
+                  value={form.storeAddress}
+                  onChange={(e) => setForm((s) => ({ ...s, storeAddress: e.target.value }))}
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
                 >
-                  <span>{cat}</span>
+                  <Save size={15} /> Simpan
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {activeSection === 'pembayaran' ? (
+            <form
+              onSubmit={(e) =>
+                void handleSectionSave(e, 'Pengaturan pembayaran disimpan.')
+              }
+              className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-4"
+            >
+              <div className="rounded-[18px] bg-white dark:bg-[#1F1F24] p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {form.qrisImageUrl ? (
+                    <img
+                      src={form.qrisImageUrl}
+                      alt="QRIS Statis"
+                      className="h-16 w-16 rounded-2xl object-contain bg-white border border-black/[0.06] shrink-0"
+                    />
+                  ) : (
+                    <div className="h-16 w-16 rounded-2xl bg-[#F4F5F7] dark:bg-[#16161A] flex items-center justify-center text-zinc-400 shrink-0">
+                      <QrCode size={22} />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <strong className="block text-sm font-bold text-[#09090B] dark:text-white">
+                      QRIS Statis
+                    </strong>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                      {form.qrisImageUrl ? 'Aktif' : 'Belum diunggah'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    aria-label={`Hapus kategori ${cat}`}
-                    className="text-zinc-400 hover:text-rose-500 cursor-pointer"
-                    onClick={() => handleRemoveCategory(cat)}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-xs font-bold cursor-pointer"
+                    onClick={() => qrisInputRef.current?.click()}
                   >
-                    <X size={13} />
+                    <ImagePlus size={14} /> {form.qrisImageUrl ? 'Ganti' : 'Unggah'}
                   </button>
+                  {form.qrisImageUrl ? (
+                    <button
+                      type="button"
+                      aria-label="Hapus foto QRIS"
+                      className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 cursor-pointer"
+                      onClick={() =>
+                        void persistBusinessSettings(
+                          { ...form, qrisImageUrl: '' },
+                          'Foto QRIS dihapus.'
+                        )
+                      }
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  ) : null}
+                  <input
+                    ref={qrisInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="visually-hidden"
+                    onChange={handleQrisUpload}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="set-bank-info" className="block text-xs font-bold mb-1">
+                  Rekening / E-Wallet
+                </label>
+                <input
+                  id="set-bank-info"
+                  type="text"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
+                  placeholder="BCA 1234567890 a.n. Nama Toko"
+                  value={form.bankInfo}
+                  onChange={(e) => setForm((s) => ({ ...s, bankInfo: e.target.value }))}
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
+                >
+                  <Save size={15} /> Simpan
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {activeSection === 'struk' ? (
+            <form
+              onSubmit={(e) => void handleSectionSave(e, 'Pengaturan struk disimpan.')}
+              className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-4"
+            >
+              <div>
+                <span className="block text-xs font-bold mb-2">
+                  Lebar Kertas Thermal
                 </span>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                className="flex-1 min-h-[40px] px-4 rounded-full border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-xs"
-                placeholder="Tambah kategori baru (mis: Pastry, Kopi Susu)..."
-                aria-label="Tambah kategori produk baru"
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddCategory();
+                <div className="grid grid-cols-2 gap-2.5">
+                  {([
+                    { width: 58 as const, detail: '32 karakter' },
+                    { width: 80 as const, detail: '48 karakter' },
+                  ] as const).map(({ width, detail }) => {
+                    const active = form.printerWidth === width;
+                    return (
+                      <button
+                        key={width}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setForm((s) => ({ ...s, printerWidth: width }))}
+                        className={`rounded-2xl p-3 text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
+                            : 'bg-white dark:bg-[#1F1F24] text-[#09090B] dark:text-white'
+                        }`}
+                      >
+                        <strong className="block text-sm font-extrabold tabular-nums">
+                          {width} mm
+                        </strong>
+                        <span
+                          className={`block text-xs ${
+                            active
+                              ? 'text-zinc-300 dark:text-zinc-600'
+                              : 'text-zinc-500 dark:text-zinc-400'
+                          }`}
+                        >
+                          {detail}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="set-footer" className="block text-xs font-bold mb-1">
+                  Catatan Kaki Struk
+                </label>
+                <input
+                  id="set-footer"
+                  type="text"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
+                  placeholder="Terima kasih telah berbelanja"
+                  value={form.receiptFooter}
+                  onChange={(e) =>
+                    setForm((s) => ({ ...s, receiptFooter: e.target.value }))
                   }
-                }}
-              />
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 min-h-[40px] px-4 rounded-full bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] text-xs font-bold cursor-pointer"
-                onClick={handleAddCategory}
-              >
-                <Plus size={14} /> Tambah
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
-          Identitas Toko, Transfer &amp; Struk
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="set-store-name" className="block text-xs font-bold mb-1">
-              Nama Warung / Toko *
-            </label>
-            <input
-              id="set-store-name"
-              type="text"
-              required
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
-              value={form.storeName}
-              onChange={(e) => setForm((s) => ({ ...s, storeName: e.target.value }))}
-            />
-          </div>
-          <div>
-            <label htmlFor="set-store-phone" className="block text-xs font-bold mb-1">
-              Nomor WA / Telepon Toko
-            </label>
-            <input
-              id="set-store-phone"
-              type="tel"
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm tabular-nums"
-              value={form.storePhone}
-              onChange={(e) => setForm((s) => ({ ...s, storePhone: e.target.value }))}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="set-store-addr" className="block text-xs font-bold mb-1">
-            Alamat Toko / Usaha
-          </label>
-          <input
-            id="set-store-addr"
-            type="text"
-            className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
-            value={form.storeAddress}
-            onChange={(e) => setForm((s) => ({ ...s, storeAddress: e.target.value }))}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="set-bank-info" className="block text-xs font-bold mb-1">
-            Info Rekening / E-Wallet Transfer
-          </label>
-          <input
-            id="set-bank-info"
-            type="text"
-            className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
-            placeholder="Mis: BCA 1234567890 a.n. Warung Berkah • DANA 0812..."
-            value={form.bankInfo}
-            onChange={(e) => setForm((s) => ({ ...s, bankInfo: e.target.value }))}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="set-footer" className="block text-xs font-bold mb-1">
-              Catatan Kaki Struk
-            </label>
-            <input
-              id="set-footer"
-              type="text"
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
-              value={form.receiptFooter}
-              onChange={(e) =>
-                setForm((s) => ({ ...s, receiptFooter: e.target.value }))
-              }
-            />
-          </div>
-          <div>
-            <label htmlFor="set-printer-width" className="block text-xs font-bold mb-1">
-              Ukuran Kertas Thermal
-            </label>
-            <select
-              id="set-printer-width"
-              className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm"
-              value={form.printerWidth}
-              onChange={(e) =>
-                setForm((s) => ({
-                  ...s,
-                  printerWidth: Number(e.target.value) === 80 ? 80 : 58,
-                }))
-              }
-            >
-              <option value={58}>58 mm (32 karakter)</option>
-              <option value={80}>80 mm (48 karakter)</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Store Logo Kop Upload & Toggle */}
-        <div className="rounded-[18px] bg-white dark:bg-[#1F1F24] p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {form.storeLogoUrl ? (
-              <img
-                src={form.storeLogoUrl}
-                alt="Logo Kop Warung"
-                className="h-16 w-16 rounded-xl object-contain bg-white p-1 border border-black/[0.06] shrink-0"
-              />
-            ) : (
-              <div className="h-16 w-16 rounded-xl bg-[#F4F5F7] dark:bg-[#16161A] flex items-center justify-center text-xs text-zinc-400 shrink-0">
-                Logo
+                />
               </div>
-            )}
-            <div className="text-xs min-w-0">
-              <strong className="block">Logo Kop Struk</strong>
-              <span className="text-zinc-500 dark:text-zinc-400">
-                Tampil di kop atas preview &amp; cetak struk bersama nama, alamat, dan nomor warung.
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-xs font-bold cursor-pointer"
-              onClick={() => logoInputRef.current?.click()}
-            >
-              <ImagePlus size={14} /> Unggah Logo
-            </button>
-            <button
-              type="button"
-              aria-pressed={form.showLogoOnReceipt}
-              className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                form.showLogoOnReceipt
-                  ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
-                  : 'bg-[#F4F5F7] dark:bg-[#16161A] text-zinc-600 dark:text-zinc-300'
-              }`}
-              onClick={handleToggleReceiptLogo}
-            >
-              {form.showLogoOnReceipt ? '✓ Aktif di Struk' : 'Nonaktif'}
-            </button>
-            {form.storeLogoUrl ? (
-              <button
-                type="button"
-                aria-label="Hapus logo warung"
-                className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold cursor-pointer"
-                onClick={() =>
-                  void persistBusinessSettings(
-                    { ...form, storeLogoUrl: '', showLogoOnReceipt: false },
-                    'Logo warung dihapus.'
-                  )
-                }
-              >
-                <Trash2 size={14} />
-              </button>
-            ) : null}
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              className="visually-hidden"
-              onChange={handleLogoUpload}
-            />
-          </div>
-        </div>
 
-        {/* Static QRIS Upload */}
-        <div className="rounded-[18px] bg-white dark:bg-[#1F1F24] p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {form.qrisImageUrl ? (
-              <img
-                src={form.qrisImageUrl}
-                alt="QRIS Statis Warung"
-                className="h-16 w-16 rounded-xl object-contain bg-white border border-black/[0.06]"
-              />
-            ) : (
-              <div className="h-16 w-16 rounded-xl bg-[#F4F5F7] dark:bg-[#16161A] flex items-center justify-center text-xs text-zinc-400">
-                QRIS
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
+                >
+                  <Save size={15} /> Simpan
+                </button>
               </div>
-            )}
-            <div className="text-xs">
-              <strong className="block">Foto QRIS Statis</strong>
-              <span className="text-zinc-500 dark:text-zinc-400">
-                Ditampilkan otomatis saat kasir memilih metode bayar QRIS.
+            </form>
+          ) : null}
+
+          {activeSection === 'kategori' ? (
+            <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-3">
+              <span className="block text-xs font-bold text-[#09090B] dark:text-white">
+                Daftar Kategori ({form.categories.length})
               </span>
+              <div className="flex flex-wrap gap-1.5">
+                {form.categories.map((cat) => (
+                  <span
+                    key={cat}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#1F1F24] text-xs font-semibold"
+                  >
+                    <span>{cat}</span>
+                    <button
+                      type="button"
+                      aria-label={`Hapus kategori ${cat}`}
+                      className="text-zinc-400 hover:text-rose-500 cursor-pointer"
+                      onClick={() => handleRemoveCategory(cat)}
+                    >
+                      <X size={13} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  className="flex-1 min-h-[42px] px-4 rounded-full border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-xs"
+                  placeholder="Nama kategori baru"
+                  aria-label="Tambah kategori produk baru"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCategory();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 min-h-[42px] px-4 rounded-full bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] text-xs font-bold cursor-pointer"
+                  onClick={handleAddCategory}
+                >
+                  <Plus size={14} /> Tambah
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-xs font-bold cursor-pointer"
-              onClick={() => qrisInputRef.current?.click()}
-            >
-              <ImagePlus size={14} /> Unggah QRIS
-            </button>
-            {form.qrisImageUrl ? (
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold cursor-pointer"
-                onClick={() => setForm((s) => ({ ...s, qrisImageUrl: '' }))}
-              >
-                <Trash2 size={14} />
-              </button>
-            ) : null}
-            <input
-              ref={qrisInputRef}
-              type="file"
-              accept="image/*"
-              className="visually-hidden"
-              onChange={handleQrisUpload}
-            />
-          </div>
-        </div>
+          ) : null}
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-sm font-bold cursor-pointer"
-          >
-            <Save size={16} /> Simpan Pengaturan
-          </button>
-        </div>
-      </form>
+          {activeSection === 'data' ? (
+            <div className="space-y-3">
+              <div className="rounded-[24px] bg-[#09090B] dark:bg-[#16161A] dark:border dark:border-white/10 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                    <KeyRound size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-zinc-400">
+                      ID Perangkat
+                    </span>
+                    <strong className="block text-base font-extrabold tracking-wider tabular-nums truncate">
+                      {settings.deviceId}
+                    </strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white hover:bg-zinc-100 text-[#09090B] text-xs font-extrabold cursor-pointer shrink-0"
+                  onClick={() => void handleCopyDeviceId()}
+                >
+                  <Copy size={14} /> Salin
+                </button>
+              </div>
 
-      {/* Backup & Reset */}
-      <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-3">
-        <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
-          Cadangan &amp; Pulihkan Data Offline
-        </h2>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Seluruh data transaksi, stok, dan kasbon tersimpan di HP ini. Unduh cadangan
-          JSON secara rutin agar aman saat ganti perangkat.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-xs font-bold cursor-pointer"
-            onClick={() => void handleExportJson()}
-          >
-            <Download size={15} /> Unduh Cadangan JSON
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-white dark:bg-[#1F1F24] text-[#09090B] dark:text-white text-xs font-bold cursor-pointer"
-            onClick={() => backupInputRef.current?.click()}
-          >
-            <Upload size={15} /> Pulihkan Cadangan JSON
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold cursor-pointer"
-            onClick={() => setResetOpen(true)}
-          >
-            <RotateCcw size={15} /> Reset Data Demo
-          </button>
-          <input
-            ref={backupInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="visually-hidden"
-            onChange={handlePickBackup}
-          />
-        </div>
-      </div>
+              <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-3">
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
+                    Cadangan Data
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Ekspor atau pulihkan data lokal dalam format JSON.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-xs font-bold cursor-pointer"
+                    onClick={() => void handleExportJson()}
+                  >
+                    <Download size={14} /> Unduh JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-white dark:bg-[#1F1F24] text-[#09090B] dark:text-white text-xs font-bold cursor-pointer"
+                    onClick={() => backupInputRef.current?.click()}
+                  >
+                    <Upload size={14} /> Pulihkan JSON
+                  </button>
+                  <input
+                    ref={backupInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="visually-hidden"
+                    onChange={handlePickBackup}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
+                    Reset Data Demo
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Hapus data saat ini dan kembalikan ke 14 produk contoh.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold cursor-pointer"
+                  onClick={() => setResetOpen(true)}
+                >
+                  <RotateCcw size={14} /> Reset Demo
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
 
       <ModalDialog
         open={Boolean(pendingRestore)}
@@ -571,7 +767,7 @@ export function SettingsView({
         {pendingRestore ? (
           <div className="space-y-4">
             <p className="text-sm">
-              Pulihkan data dari file tanggal{' '}
+              Pulihkan data dari cadangan tanggal{' '}
               <strong>{formatDateTimeID(pendingRestore.exportedAt)}</strong>? Data saat
               ini akan diganti dengan {pendingRestore.products.length} produk dan{' '}
               {pendingRestore.transactions.length} transaksi.
@@ -591,10 +787,10 @@ export function SettingsView({
                 onClick={async () => {
                   await onRestoreBackup(pendingRestore);
                   setPendingRestore(null);
-                  onNotify('Data berhasil dipulihkan dari file cadangan.');
+                  onNotify('Data berhasil dipulihkan.');
                 }}
               >
-                Pulihkan Sekarang
+                Pulihkan
               </button>
             </div>
           </div>
@@ -603,14 +799,14 @@ export function SettingsView({
 
       <ModalDialog
         open={resetOpen}
-        title="Reset ke Data Demo?"
+        title="Reset Data Demo?"
         onClose={() => setResetOpen(false)}
         size="sm"
       >
         <div className="space-y-4">
           <p className="text-sm">
-            Seluruh transaksi, kasbon, dan perubahan produk saat ini akan dihapus dan
-            dikembalikan ke 14 barang contoh warung Indonesia.
+            Seluruh transaksi, kasbon, dan produk saat ini akan dihapus dan dikembalikan
+            ke 14 produk contoh.
           </p>
           <div className="flex justify-end gap-2">
             <button
@@ -627,10 +823,10 @@ export function SettingsView({
               onClick={async () => {
                 await onResetDemo();
                 setResetOpen(false);
-                onNotify('Data demo berhasil di-reset.');
+                onNotify('Data demo di-reset.');
               }}
             >
-              Ya, Reset Demo
+              Ya, Reset
             </button>
           </div>
         </div>
