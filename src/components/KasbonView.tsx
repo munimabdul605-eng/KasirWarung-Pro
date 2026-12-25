@@ -11,8 +11,9 @@ import {
 import {
   buildWhatsAppKasbonUrl,
   formatDateTimeID,
+  formatNominalInput,
   formatRupiah,
-  roundMoney,
+  parseNominalInput,
 } from '../core/pos.ts';
 import type { Customer, KasbonEntry, StoreSettings } from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
@@ -97,7 +98,7 @@ export function KasbonView({
   const handlePaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payTarget) return;
-    const amount = roundMoney(Number(payAmount) || 0);
+    const amount = parseNominalInput(payAmount);
     if (amount <= 0) {
       setPayError('Masukkan nominal pembayaran lebih dari Rp 0.');
       return;
@@ -243,7 +244,7 @@ export function KasbonView({
                         className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-xs font-bold cursor-pointer"
                         onClick={() => {
                           setPayTarget(c);
-                          setPayAmount(String(c.debtBalance));
+                          setPayAmount(formatNominalInput(c.debtBalance));
                           setPayNote('');
                           setPayError('');
                         }}
@@ -357,20 +358,24 @@ export function KasbonView({
                 <button
                   type="button"
                   className="text-xs font-bold text-[#09090B] dark:text-white underline underline-offset-2 cursor-pointer"
-                  onClick={() => setPayAmount(String(payTarget.debtBalance))}
+                  onClick={() =>
+                    setPayAmount(formatNominalInput(payTarget.debtBalance))
+                  }
                 >
                   Bayar Lunas
                 </button>
               </div>
               <input
                 id="kasbon-pay-amount"
-                type="number"
-                min="1"
+                type="text"
+                inputMode="numeric"
+                pattern=".*[1-9].*"
+                placeholder="0"
                 required
                 autoFocus
                 className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm font-bold tabular-nums"
                 value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
+                onChange={(e) => setPayAmount(formatNominalInput(e.target.value))}
               />
             </div>
             <div>

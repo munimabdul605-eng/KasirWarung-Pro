@@ -88,6 +88,20 @@ export function roundMoney(n: number): number {
   return Math.round(n);
 }
 
+/** Format a numeric string or number with Indonesian dot thousand separators (e.g. "15000" -> "15.000"). */
+export function formatNominalInput(raw: string | number): string {
+  const digits = String(raw).replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Parse a dot-formatted nominal string (e.g. "15.000") back to an integer Rupiah amount. */
+export function parseNominalInput(raw: string | number): number {
+  const digits = String(raw).replace(/\D+/g, '');
+  if (!digits) return 0;
+  return roundMoney(Number(digits) || 0);
+}
+
 export function generateDeviceId(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = 'KW-';

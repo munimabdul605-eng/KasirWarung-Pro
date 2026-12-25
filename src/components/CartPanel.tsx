@@ -19,10 +19,11 @@ import {
 import {
   buildSaleItems,
   calculateCartSummary,
+  formatNominalInput,
   formatNumber,
   formatRupiah,
+  parseNominalInput,
   resolveItemPricing,
-  roundMoney,
   roundStock,
   validateCheckout,
 } from '../core/pos.ts';
@@ -124,7 +125,7 @@ export function CartPanel({
     [saleItems, discount]
   );
 
-  const cashNum = Math.max(0, roundMoney(Number(cashReceived) || 0));
+  const cashNum = parseNominalInput(cashReceived);
   const changeAmount = cashNum - summary.total;
 
   const validation = useMemo(
@@ -539,7 +540,7 @@ export function CartPanel({
                 <button
                   type="button"
                   className="min-h-[32px] px-3 rounded-full bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] text-xs font-bold cursor-pointer"
-                  onClick={() => onChangeCashReceived(String(summary.total))}
+                  onClick={() => onChangeCashReceived(formatNominalInput(summary.total))}
                 >
                   Pas
                 </button>
@@ -548,7 +549,7 @@ export function CartPanel({
                     key={amt}
                     type="button"
                     className="min-h-[32px] px-3 rounded-full bg-white dark:bg-[#1F1F24] border border-black/[0.08] dark:border-white/10 text-xs font-bold tabular-nums cursor-pointer"
-                    onClick={() => onChangeCashReceived(String(amt))}
+                    onClick={() => onChangeCashReceived(formatNominalInput(amt))}
                   >
                     {amt / 1000}rb
                   </button>
@@ -564,11 +565,14 @@ export function CartPanel({
                   </label>
                   <input
                     id="inline-cash-received"
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
                     className="w-full min-h-[42px] px-3 rounded-xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#1F1F24] text-sm font-bold tabular-nums"
-                    value={cashReceived}
-                    onChange={(e) => onChangeCashReceived(e.target.value)}
+                    value={formatNominalInput(cashReceived)}
+                    onChange={(e) =>
+                      onChangeCashReceived(formatNominalInput(e.target.value))
+                    }
                   />
                 </div>
                 <div

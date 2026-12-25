@@ -34,10 +34,12 @@ import {
   buildSaleItems,
   calculateCartSummary,
   deductStockForSale,
+  formatNominalInput,
   formatNumber,
   formatRupiah,
   generateReceiptNo,
   isInReportRange,
+  parseNominalInput,
   resolveItemPricing,
   roundMoney,
   roundStock,
@@ -336,7 +338,7 @@ export function PosView({
   };
 
   const handleSubmitPayment = async () => {
-    const cashNum = Math.max(0, roundMoney(Number(cashReceived) || 0));
+    const cashNum = parseNominalInput(cashReceived);
     const check = validateCheckout({
       cart,
       products,
@@ -471,7 +473,7 @@ export function PosView({
     onChangePaymentMethod: (method: PaymentMethod) => {
       setPaymentMethod(method);
       if (method === 'cash' && !cashReceived) {
-        setCashReceived(String(summary.total));
+        setCashReceived(formatNominalInput(summary.total));
       }
     },
     onChangeCashReceived: setCashReceived,

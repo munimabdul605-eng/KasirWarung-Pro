@@ -15,11 +15,12 @@ import {
 import { bindAccessibleValidation } from '../core/formValidation.ts';
 import { compressImageFile } from '../core/imageCompress.ts';
 import {
+  formatNominalInput,
   formatNumber,
   formatRupiah,
   mergeBarcodeLookupResults,
+  parseNominalInput,
   parseOpenFoodFactsProduct,
-  roundMoney,
   roundStock,
 } from '../core/pos.ts';
 import type { Product, ProductCategory, StoreSettings } from '../types.ts';
@@ -146,11 +147,11 @@ function productToForm(p: Product): ProductFormState {
     unit: p.unit,
     packUnitName: p.packUnitName,
     packSize: String(p.packSize),
-    costPrice: String(p.costPrice),
-    retailPrice: String(p.retailPrice),
-    wholesalePrice: String(p.wholesalePrice),
+    costPrice: formatNominalInput(p.costPrice),
+    retailPrice: formatNominalInput(p.retailPrice),
+    wholesalePrice: formatNominalInput(p.wholesalePrice),
     wholesaleMin: String(p.wholesaleMin),
-    packPrice: String(p.packPrice),
+    packPrice: formatNominalInput(p.packPrice),
     stock: String(p.stock),
     minStock: String(p.minStock),
     imageUrl: p.imageUrl,
@@ -321,11 +322,11 @@ export function ProductsView({
       unit: form.unit.trim() || 'pcs',
       packUnitName: form.packUnitName.trim() || 'Dus',
       packSize: Math.max(1, roundStock(Number(form.packSize) || 1)),
-      costPrice: Math.max(0, roundMoney(Number(form.costPrice) || 0)),
-      retailPrice: Math.max(1, roundMoney(Number(form.retailPrice) || 0)),
-      wholesalePrice: Math.max(0, roundMoney(Number(form.wholesalePrice) || 0)),
+      costPrice: parseNominalInput(form.costPrice),
+      retailPrice: Math.max(1, parseNominalInput(form.retailPrice)),
+      wholesalePrice: parseNominalInput(form.wholesalePrice),
       wholesaleMin: Math.max(1, roundStock(Number(form.wholesaleMin) || 1)),
-      packPrice: Math.max(0, roundMoney(Number(form.packPrice) || 0)),
+      packPrice: parseNominalInput(form.packPrice),
       stock: roundStock(Number(form.stock) || 0),
       minStock: Math.max(0, roundStock(Number(form.minStock) || 10)),
       imageUrl: form.imageUrl || './assets/products/beras.png',
@@ -738,13 +739,19 @@ export function ProductsView({
               </label>
               <input
                 id="prod-cost"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
-                min="0"
+                placeholder="0"
                 data-error="prod-cost-err"
                 className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                 value={form.costPrice}
-                onChange={(e) => setForm((f) => ({ ...f, costPrice: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    costPrice: formatNominalInput(e.target.value),
+                  }))
+                }
               />
               <div id="prod-cost-err" className="error-msg">
                 <AlertCircle size={13} /> Minimal 0.
@@ -757,13 +764,20 @@ export function ProductsView({
               </label>
               <input
                 id="prod-retail"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 required
-                min="1"
+                pattern=".*[1-9].*"
+                placeholder="0"
                 data-error="prod-retail-err"
                 className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                 value={form.retailPrice}
-                onChange={(e) => setForm((f) => ({ ...f, retailPrice: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    retailPrice: formatNominalInput(e.target.value),
+                  }))
+                }
               />
               <div id="prod-retail-err" className="error-msg">
                 <AlertCircle size={13} /> Harus &gt; 0.
@@ -798,12 +812,16 @@ export function ProductsView({
                 </label>
                 <input
                   id="prod-ws-price"
-                  type="number"
-                  min="0"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
                   className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   value={form.wholesalePrice}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, wholesalePrice: e.target.value }))
+                    setForm((f) => ({
+                      ...f,
+                      wholesalePrice: formatNominalInput(e.target.value),
+                    }))
                   }
                 />
               </div>
@@ -858,11 +876,17 @@ export function ProductsView({
                 </label>
                 <input
                   id="prod-pack-price"
-                  type="number"
-                  min="0"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
                   className="w-full min-h-[42px] px-3.5 rounded-xl border border-black/[0.08] dark:border-white/10 bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm tabular-nums"
                   value={form.packPrice}
-                  onChange={(e) => setForm((f) => ({ ...f, packPrice: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      packPrice: formatNominalInput(e.target.value),
+                    }))
+                  }
                 />
               </div>
             </div>

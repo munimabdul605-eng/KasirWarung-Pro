@@ -13,10 +13,12 @@ import {
   calculateCartSummary,
   computeReportStats,
   deductStockForSale,
+  formatNominalInput,
   formatReceiptText,
   generateDeviceId,
   generateReceiptNo,
   mergeBarcodeLookupResults,
+  parseNominalInput,
   parseOpenFoodFactsProduct,
   resolveItemPricing,
   restoreStockForVoid,
@@ -517,4 +519,19 @@ test('nativeBridge helpers: bytesToBase64 preserves binary ESC/POS bytes & sanit
   );
   assert.equal(sanitizeExportFilename('laporan/2026:12*?.csv'), 'laporan_2026_12__.csv');
   assert.equal(sanitizeExportFilename('   '), 'export.txt');
+});
+
+test('formatNominalInput & parseNominalInput: formats thousand dots and parses back cleanly', () => {
+  assert.equal(formatNominalInput(''), '');
+  assert.equal(formatNominalInput('0'), '0');
+  assert.equal(formatNominalInput('00500'), '500');
+  assert.equal(formatNominalInput('15000'), '15.000');
+  assert.equal(formatNominalInput('15.000'), '15.000');
+  assert.equal(formatNominalInput(1250000), '1.250.000');
+  assert.equal(formatNominalInput('Rp 50.000'), '50.000');
+
+  assert.equal(parseNominalInput(''), 0);
+  assert.equal(parseNominalInput('0'), 0);
+  assert.equal(parseNominalInput('15.000'), 15000);
+  assert.equal(parseNominalInput('1.250.000'), 1250000);
 });
