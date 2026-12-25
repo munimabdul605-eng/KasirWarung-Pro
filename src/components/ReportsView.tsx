@@ -103,7 +103,7 @@ export function ReportsView({
           {
             label: 'Omzet (Rp)',
             data: stats.byCategory.map((c) => c.revenue),
-            backgroundColor: isDark ? '#14B8A6' : '#0F766E',
+            backgroundColor: isDark ? '#3B82F6' : '#2563EB',
             borderRadius: 6,
           },
           {
@@ -169,7 +169,7 @@ export function ReportsView({
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-xs font-bold cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold cursor-pointer"
           onClick={handleExportCsv}
         >
           <FileSpreadsheet size={15} /> Ekspor CSV
@@ -190,8 +190,8 @@ export function ReportsView({
             type="button"
             className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold border cursor-pointer ${
               range === key
-                ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
             }`}
             onClick={() => setRange(key)}
           >
@@ -202,7 +202,7 @@ export function ReportsView({
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-3.5 shadow-xs">
           <span className="block text-xs text-slate-500 dark:text-slate-400">
             Total Omzet
           </span>
@@ -210,7 +210,7 @@ export function ReportsView({
             {formatRupiah(stats.revenue)}
           </strong>
         </div>
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-3.5 shadow-xs">
           <span className="block text-xs text-slate-500 dark:text-slate-400">
             Estimasi Laba
           </span>
@@ -218,7 +218,7 @@ export function ReportsView({
             {formatRupiah(stats.profit)}
           </strong>
         </div>
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-3.5 shadow-xs">
           <span className="block text-xs text-slate-500 dark:text-slate-400">
             Jumlah Transaksi
           </span>
@@ -226,7 +226,7 @@ export function ReportsView({
             {stats.txCount} struk
           </strong>
         </div>
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-3.5 shadow-xs">
+        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-3.5 shadow-xs">
           <span className="block text-xs text-slate-500 dark:text-slate-400">
             Piutang Kasbon
           </span>
@@ -238,7 +238,7 @@ export function ReportsView({
 
       {/* Chart + Payment Methods */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-7 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs">
+        <div className="lg:col-span-7 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-4 shadow-xs">
           <h2 className="text-sm font-extrabold mb-3">
             Omzet vs Laba per Kategori
           </h2>
@@ -247,7 +247,7 @@ export function ReportsView({
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3">
+        <div className="lg:col-span-5 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-4 shadow-xs space-y-3">
           <h2 className="text-sm font-extrabold">Metode Pembayaran</h2>
           <div className="space-y-2.5">
             {(['cash', 'qris', 'transfer', 'kasbon'] as PaymentMethod[]).map((m) => {
@@ -266,7 +266,7 @@ export function ReportsView({
                   </div>
                   <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#0F766E] dark:bg-teal-400"
+                      className="h-full rounded-full bg-[#1D4ED8] dark:bg-blue-400"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -278,7 +278,7 @@ export function ReportsView({
       </div>
 
       {/* Clickable Transaction History */}
-      <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-2">
+      <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-4 shadow-xs space-y-2">
         <h2 className="text-sm font-extrabold">Riwayat Transaksi</h2>
         {transactions.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
@@ -297,7 +297,7 @@ export function ReportsView({
                   onClick={() => onOpenReceipt(tx)}
                 >
                   <div className="flex items-center gap-2">
-                    <strong className="text-xs font-extrabold group-hover:text-[#0F766E] dark:group-hover:text-teal-300 tabular-nums">
+                    <strong className="text-xs font-extrabold group-hover:text-[#1D4ED8] dark:group-hover:text-blue-300 tabular-nums">
                       {tx.receiptNo}
                     </strong>
                     <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-[10px] font-bold">
@@ -321,7 +321,7 @@ export function ReportsView({
                   </strong>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-lg bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-lg bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
                     onClick={() => onOpenReceipt(tx)}
                   >
                     <Receipt size={13} /> Struk

@@ -416,7 +416,7 @@ export function ProductsView({
             <button
               type="button"
               disabled={Boolean(syncProgress)}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#151A22] text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
               onClick={() => void handleSyncOfficialPhotos()}
             >
               <RefreshCw
@@ -430,7 +430,7 @@ export function ProductsView({
           ) : null}
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
             onClick={() => {
               setForm(emptyProductForm('', settings.categories[0] || 'Sembako'));
               setFormOpen(true);
@@ -449,7 +449,7 @@ export function ProductsView({
           />
           <input
             type="search"
-            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] text-sm"
+            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] text-sm"
             placeholder="Cari nama atau barcode barang..."
             aria-label="Cari produk"
             value={search}
@@ -462,7 +462,7 @@ export function ProductsView({
           className={`inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border text-xs font-bold cursor-pointer ${
             lowStockOnly
               ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
-              : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
+              : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
           }`}
           onClick={() => setLowStockOnly((v) => !v)}
         >
@@ -471,7 +471,7 @@ export function ProductsView({
       </div>
 
       {filteredProducts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#151A22] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
           <Package size={32} className="mx-auto mb-2 opacity-60" />
           Tidak ada produk sesuai filter.
         </div>
@@ -482,7 +482,7 @@ export function ProductsView({
             return (
               <article
                 key={p.id}
-                className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-3.5 shadow-xs space-y-3"
+                className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-3.5 shadow-xs space-y-3"
               >
                 <div className="flex items-start gap-3">
                   <div className="h-16 w-20 rounded-xl product-stage p-1.5 shrink-0">
@@ -495,7 +495,7 @@ export function ProductsView({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300">
+                        <span className="text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300">
                           {p.category}
                         </span>
                         <h2 className="text-sm font-extrabold leading-snug">
@@ -533,7 +533,7 @@ export function ProductsView({
                     <span className="block text-[10px] text-slate-400">
                       {settings.features.wholesale ? 'Ecer' : 'Harga Jual'}
                     </span>
-                    <strong className="text-[#0F766E] dark:text-teal-300">
+                    <strong className="text-slate-950 dark:text-white">
                       {formatRupiah(p.retailPrice)}
                     </strong>
                   </div>
@@ -558,7 +558,7 @@ export function ProductsView({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="min-h-[36px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-extrabold cursor-pointer tabular-nums"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-extrabold cursor-pointer tabular-nums"
                     onClick={() =>
                       void onAdjustStock(p.id, 10).then(() =>
                         onNotify(`Stok ${p.name} ditambah +10 ${p.unit}.`)
@@ -612,7 +612,7 @@ export function ProductsView({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
                   onClick={() => cameraPhotoInputRef.current?.click()}
                 >
                   <Camera size={15} /> Foto Kamera
@@ -627,7 +627,7 @@ export function ProductsView({
                 <button
                   type="button"
                   disabled={removingBg}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-teal-600/30 bg-[#E6F6F4]/60 dark:bg-teal-500/15 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-blue-600/30 bg-[#EFF6FF]/70 dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer disabled:opacity-50"
                   onClick={() => void handleRemoveBg()}
                 >
                   <Eraser size={15} /> {removingBg ? 'Memproses...' : 'Hapus BG (PNG)'}
@@ -663,14 +663,14 @@ export function ProductsView({
                 <input
                   id="prod-barcode"
                   type="text"
-                  className="flex-1 min-w-[160px] min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  className="flex-1 min-w-[160px] min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                   placeholder="899..."
                   value={form.barcode}
                   onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
                 />
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
                   onClick={() => setScannerOpen(true)}
                 >
                   <Camera size={15} /> Scan
@@ -698,7 +698,7 @@ export function ProductsView({
                 required
                 minLength={2}
                 data-error="prod-name-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
                 placeholder="Contoh: Beras Ramos 1kg"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -714,7 +714,7 @@ export function ProductsView({
               </label>
               <select
                 id="prod-cat"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
                 value={form.category}
                 onChange={(e) =>
                   setForm((f) => ({
@@ -744,7 +744,7 @@ export function ProductsView({
                 type="text"
                 required
                 data-error="prod-unit-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
                 value={form.unit}
                 onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
               />
@@ -763,7 +763,7 @@ export function ProductsView({
                 required
                 min="0"
                 data-error="prod-cost-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                 value={form.costPrice}
                 onChange={(e) => setForm((f) => ({ ...f, costPrice: e.target.value }))}
               />
@@ -782,7 +782,7 @@ export function ProductsView({
                 required
                 min="1"
                 data-error="prod-retail-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                 value={form.retailPrice}
                 onChange={(e) => setForm((f) => ({ ...f, retailPrice: e.target.value }))}
               />
@@ -801,7 +801,7 @@ export function ProductsView({
                 required
                 step="any"
                 data-error="prod-stock-err"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                 value={form.stock}
                 onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
               />
@@ -821,7 +821,7 @@ export function ProductsView({
                   id="prod-ws-price"
                   type="number"
                   min="0"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                   value={form.wholesalePrice}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, wholesalePrice: e.target.value }))
@@ -837,7 +837,7 @@ export function ProductsView({
                   type="number"
                   min="1"
                   step="any"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                   value={form.wholesaleMin}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, wholesaleMin: e.target.value }))
@@ -852,7 +852,7 @@ export function ProductsView({
                   id="prod-pack-name"
                   type="text"
                   placeholder="Dus / Renteng"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
                   value={form.packUnitName}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, packUnitName: e.target.value }))
@@ -868,7 +868,7 @@ export function ProductsView({
                   type="number"
                   min="1"
                   step="any"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                   value={form.packSize}
                   onChange={(e) => setForm((f) => ({ ...f, packSize: e.target.value }))}
                 />
@@ -881,7 +881,7 @@ export function ProductsView({
                   id="prod-pack-price"
                   type="number"
                   min="0"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
                   value={form.packPrice}
                   onChange={(e) => setForm((f) => ({ ...f, packPrice: e.target.value }))}
                 />
@@ -900,7 +900,7 @@ export function ProductsView({
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[42px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+              className="min-h-[42px] px-5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
             >
               {saving ? 'Menyimpan...' : 'Simpan Barang'}
             </button>

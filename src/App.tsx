@@ -203,7 +203,7 @@ export function App() {
   if (loading) {
     return (
       <main className="min-h-dvh grid place-items-center p-6">
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-6 text-center max-w-xs w-full shadow-sm">
+        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-6 text-center max-w-xs w-full shadow-sm">
           <strong className="block text-base font-extrabold">KasirWarung Pro</strong>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Menyiapkan database kasir offline...
@@ -216,14 +216,14 @@ export function App() {
   if (loadError) {
     return (
       <main className="min-h-dvh grid place-items-center p-6">
-        <div className="rounded-2xl border border-rose-500/30 bg-white dark:bg-[#161F25] p-6 text-center max-w-xs w-full space-y-3">
+        <div className="rounded-2xl border border-rose-500/30 bg-white dark:bg-[#151A22] p-6 text-center max-w-xs w-full space-y-3">
           <strong className="block text-base font-extrabold">
             Gagal Membuka Penyimpanan Offline
           </strong>
           <p className="text-xs text-slate-500 dark:text-slate-400">{loadError}</p>
           <button
             type="button"
-            className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+            className="min-h-[40px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
             onClick={() => void reloadAll()}
           >
             Coba Lagi
@@ -239,17 +239,17 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[calc(env(safe-area-inset-top,0px)+64px)] left-1/2 -translate-x-1/2 z-50 rounded-full bg-slate-900 dark:bg-teal-500 text-white dark:text-slate-950 px-4 py-2 text-xs font-bold shadow-lg max-w-[92vw] text-center"
+          className="fixed top-[calc(env(safe-area-inset-top,0px)+64px)] left-1/2 -translate-x-1/2 z-50 rounded-full bg-slate-900 dark:bg-blue-500 text-white px-4 py-2 text-xs font-bold shadow-lg max-w-[92vw] text-center"
         >
           {toast}
         </div>
       ) : null}
 
       {/* Slim 56px Top Bar */}
-      <header className="sticky top-0 z-30 h-14 border-b border-slate-900/10 dark:border-white/10 bg-white/95 dark:bg-[#161F25]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 h-14 border-b border-slate-900/10 dark:border-white/10 bg-white/95 dark:bg-[#151A22]/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto h-full px-3 sm:px-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-[#0F766E] text-white inline-flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-xl bg-[#1D4ED8] text-white inline-flex items-center justify-center shrink-0">
               <Store size={17} />
             </span>
             <div className="min-w-0">
@@ -276,7 +276,7 @@ export function App() {
                   onClick={() => setTab(id)}
                   className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl text-xs font-bold cursor-pointer ${
                     active
-                      ? 'bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300'
+                      ? 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'
                   }`}
                 >
@@ -435,7 +435,7 @@ export function App() {
       {/* Mobile Bottom Bar */}
       <nav
         aria-label="Menu Bawah"
-        className={`md:hidden fixed inset-x-0 bottom-0 z-30 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] grid ${
+        className={`md:hidden fixed inset-x-0 bottom-0 z-30 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] grid ${
           settings.features.kasbon ? 'grid-cols-5' : 'grid-cols-4'
         }`}
       >
@@ -448,12 +448,12 @@ export function App() {
               onClick={() => setTab(id)}
               className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] cursor-pointer ${
                 active
-                  ? 'font-extrabold text-[#0F766E] dark:text-teal-300'
+                  ? 'font-extrabold text-[#1D4ED8] dark:text-blue-300'
                   : 'font-semibold text-slate-500 dark:text-slate-400'
               }`}
             >
               {active ? (
-                <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#0F766E] dark:bg-teal-400" />
+                <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" />
               ) : null}
               <Icon size={18} />
               <span>{label}</span>

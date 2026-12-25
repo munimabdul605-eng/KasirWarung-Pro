@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-25T09:11:17.747Z",
+        "reason": "Already self-hosted offline via @fontsource-variable/plus-jakarta-sans for crisp Indonesian POS tabular numerals on Operate mode"
+      }
+    ]
+  }
+}

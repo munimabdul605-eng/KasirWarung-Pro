@@ -59,7 +59,7 @@ export function ReceiptDialog({
     >
       <div className="space-y-3.5">
         <pre
-          className={`mx-auto p-3.5 rounded-xl bg-amber-50 dark:bg-[#0E1418] text-slate-900 dark:text-slate-100 border border-dashed border-slate-300 dark:border-white/15 font-mono text-xs leading-snug overflow-x-auto whitespace-pre tabular-nums ${
+          className={`mx-auto p-3.5 rounded-xl bg-amber-50 dark:bg-[#0E1218] text-slate-900 dark:text-slate-100 border border-dashed border-slate-300 dark:border-white/15 font-mono text-xs leading-snug overflow-x-auto whitespace-pre tabular-nums ${
             settings.printerWidth === 80 ? 'max-w-[50ch]' : 'max-w-[34ch]'
           }`}
         >
@@ -77,7 +77,7 @@ export function ReceiptDialog({
             id="wa-receipt-phone"
             type="tel"
             inputMode="tel"
-            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
             placeholder="0812xxxxxxxx"
             value={waPhone || transaction.customerPhone || ''}
             onChange={(e) => setWaPhone(e.target.value)}
@@ -102,7 +102,7 @@ export function ReceiptDialog({
 
           <button
             type="button"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
             onClick={() => onPrint(receiptText, settings.printerWidth)}
           >
             <Printer size={16} /> Cetak Struk

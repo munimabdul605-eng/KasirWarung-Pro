@@ -6,13 +6,13 @@
 :root {
   color-scheme: light dark;
   font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --kw-bg: #F3F6F9;
+  --kw-bg: #F6F7F9;
   --kw-surface: #FFFFFF;
   --kw-border: rgba(15, 23, 42, 0.08);
-  --kw-primary: #0F766E;
-  --kw-primary-hover: #0B5D57;
-  --kw-accent: #10B981;
-  --kw-tint: #E6F6F4;
+  --kw-primary: #1D4ED8;
+  --kw-primary-hover: #1E40AF;
+  --kw-accent: #059669;
+  --kw-tint: #EFF6FF;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -24,13 +24,13 @@
 }
 
 .dark {
-  --kw-bg: #0E1418;
-  --kw-surface: #161F25;
+  --kw-bg: #0C0F14;
+  --kw-surface: #151A22;
   --kw-border: rgba(255, 255, 255, 0.09);
-  --kw-primary: #14B8A6;
-  --kw-primary-hover: #0D9488;
+  --kw-primary: #3B82F6;
+  --kw-primary-hover: #2563EB;
   --kw-accent: #10B981;
-  --kw-tint: rgba(20, 184, 166, 0.14);
+  --kw-tint: rgba(59, 130, 246, 0.15);
 }
 
 html,
@@ -43,12 +43,12 @@ body {
 }
 
 .dark body {
-  background-color: #0E1418;
+  background-color: #0C0F14;
   color: #F1F5F9;
 }
 
 ::selection {
-  background-color: rgba(15, 118, 110, 0.2);
+  background-color: rgba(29, 78, 216, 0.18);
 }
 
 .tabular-nums {
@@ -56,11 +56,11 @@ body {
 }
 
 .product-stage {
-  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #EEF5F4 72%, #E3EFED 100%);
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F3F5F8 76%, #EAEEF3 100%);
 }
 
 .dark .product-stage {
-  background: radial-gradient(circle at 50% 42%, #1E2C33 0%, #152026 74%, #10181D 100%);
+  background: radial-gradient(circle at 50% 42%, #1C232D 0%, #171D26 74%, #12171F 100%);
 }
 
 .no-scrollbar {

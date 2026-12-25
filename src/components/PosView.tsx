@@ -78,33 +78,155 @@ interface PosViewProps {
   onNotify: (msg: string) => void;
 }
 
-const CATEGORY_ICON_RULES: ReadonlyArray<
-  readonly [RegExp, typeof LayoutGrid]
-> = [
-  [/^semua$/i, LayoutGrid],
-  [/non[- ]?kopi|boba|teh|jus|minum|drink|soda|sirup/i, CupSoda],
-  [/kopi|coffee|espresso|latte|cappuccino|americano/i, Coffee],
-  [/es krim|ice cream|gelato/i, IceCreamCone],
-  [/pastry|roti|bakery|kue|donat/i, Croissant],
-  [/snack|camilan|keripik|biskuit/i, Cookie],
-  [/susu|milk|dairy|yogurt/i, Milk],
-  [/mie|instan|soup|soto|bakso|ramen/i, Soup],
-  [/makan|nasi|food|lauk|ayam|goreng/i, UtensilsCrossed],
-  [/add-?on|topping|extra|tambahan/i, Sparkles],
-  [/rokok|tembakau|kretek|vape/i, Cigarette],
-  [/gas|lpg|elpiji|listrik|token/i, Flame],
-  [/sabun|deterjen|\brt\b|kebersihan|harian|sh?ampo|cuci|mandi/i, Droplets],
-  [/sembako|beras|minyak|gula|telur|bumbu|kecap|dapur|utama/i, ShoppingBasket],
-  [/atk|tulis|buku|kertas|pulpen|aksesoris/i, PenTool],
-  [/obat|vitamin|kesehatan/i, Pill],
+interface CategoryStyle {
+  icon: typeof LayoutGrid;
+  idle: string;
+  active: string;
+}
+
+const DEFAULT_CATEGORY_STYLE: CategoryStyle = {
+  icon: Package,
+  idle: 'bg-indigo-50 text-indigo-700 border-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-400/20',
+  active: 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm shadow-blue-900/20',
+};
+
+const CATEGORY_ICON_RULES: ReadonlyArray<readonly [RegExp, CategoryStyle]> = [
+  [
+    /^semua$/i,
+    {
+      icon: LayoutGrid,
+      idle: 'bg-slate-100 text-slate-800 border-slate-200/80 dark:bg-white/10 dark:text-slate-100 dark:border-white/10',
+      active: 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm shadow-blue-900/20',
+    },
+  ],
+  [
+    /non[- ]?kopi|boba|teh|jus|minum|drink|soda|sirup/i,
+    {
+      icon: CupSoda,
+      idle: 'bg-sky-50 text-sky-700 border-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-400/20',
+      active: 'bg-sky-600 text-white border-sky-600 shadow-sm shadow-sky-900/20',
+    },
+  ],
+  [
+    /kopi|coffee|espresso|latte|cappuccino|americano/i,
+    {
+      icon: Coffee,
+      idle: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/20',
+      active: 'bg-amber-700 text-white border-amber-700 shadow-sm shadow-amber-900/20',
+    },
+  ],
+  [
+    /es krim|ice cream|gelato/i,
+    {
+      icon: IceCreamCone,
+      idle: 'bg-pink-50 text-pink-700 border-pink-200/70 dark:bg-pink-500/15 dark:text-pink-300 dark:border-pink-400/20',
+      active: 'bg-pink-600 text-white border-pink-600 shadow-sm shadow-pink-900/20',
+    },
+  ],
+  [
+    /pastry|roti|bakery|kue|donat/i,
+    {
+      icon: Croissant,
+      idle: 'bg-yellow-50 text-amber-800 border-amber-200/70 dark:bg-yellow-500/15 dark:text-yellow-300 dark:border-yellow-400/20',
+      active: 'bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-900/20',
+    },
+  ],
+  [
+    /snack|camilan|keripik|biskuit/i,
+    {
+      icon: Cookie,
+      idle: 'bg-yellow-50 text-amber-800 border-amber-200/70 dark:bg-yellow-500/15 dark:text-yellow-300 dark:border-yellow-400/20',
+      active: 'bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-900/20',
+    },
+  ],
+  [
+    /susu|milk|dairy|yogurt/i,
+    {
+      icon: Milk,
+      idle: 'bg-indigo-50 text-indigo-700 border-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-400/20',
+      active: 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-900/20',
+    },
+  ],
+  [
+    /mie|instan|soup|soto|bakso|ramen/i,
+    {
+      icon: Soup,
+      idle: 'bg-red-50 text-red-700 border-red-200/70 dark:bg-red-500/15 dark:text-red-300 dark:border-red-400/20',
+      active: 'bg-red-600 text-white border-red-600 shadow-sm shadow-red-900/20',
+    },
+  ],
+  [
+    /makan|nasi|food|lauk|ayam|goreng/i,
+    {
+      icon: UtensilsCrossed,
+      idle: 'bg-orange-50 text-orange-700 border-orange-200/70 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-400/20',
+      active: 'bg-orange-600 text-white border-orange-600 shadow-sm shadow-orange-900/20',
+    },
+  ],
+  [
+    /add-?on|topping|extra|tambahan/i,
+    {
+      icon: Sparkles,
+      idle: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200/70 dark:bg-fuchsia-500/15 dark:text-fuchsia-300 dark:border-fuchsia-400/20',
+      active: 'bg-fuchsia-600 text-white border-fuchsia-600 shadow-sm shadow-fuchsia-900/20',
+    },
+  ],
+  [
+    /rokok|tembakau|kretek|vape/i,
+    {
+      icon: Cigarette,
+      idle: 'bg-zinc-100 text-zinc-700 border-zinc-200/80 dark:bg-zinc-500/20 dark:text-zinc-200 dark:border-zinc-400/20',
+      active: 'bg-zinc-800 text-white border-zinc-800 dark:bg-zinc-200 dark:text-zinc-950 shadow-sm',
+    },
+  ],
+  [
+    /gas|lpg|elpiji|listrik|token/i,
+    {
+      icon: Flame,
+      idle: 'bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-400/20',
+      active: 'bg-rose-600 text-white border-rose-600 shadow-sm shadow-rose-900/20',
+    },
+  ],
+  [
+    /sabun|deterjen|\brt\b|kebersihan|harian|sh?ampo|cuci|mandi/i,
+    {
+      icon: Droplets,
+      idle: 'bg-blue-50 text-blue-700 border-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-400/20',
+      active: 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-900/20',
+    },
+  ],
+  [
+    /sembako|beras|minyak|gula|telur|bumbu|kecap|dapur|utama/i,
+    {
+      icon: ShoppingBasket,
+      idle: 'bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/20',
+      active: 'bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-900/20',
+    },
+  ],
+  [
+    /atk|tulis|buku|kertas|pulpen|aksesoris/i,
+    {
+      icon: PenTool,
+      idle: 'bg-violet-50 text-violet-700 border-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-400/20',
+      active: 'bg-violet-600 text-white border-violet-600 shadow-sm shadow-violet-900/20',
+    },
+  ],
+  [
+    /obat|vitamin|kesehatan/i,
+    {
+      icon: Pill,
+      idle: 'bg-cyan-50 text-cyan-700 border-cyan-200/70 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-400/20',
+      active: 'bg-cyan-600 text-white border-cyan-600 shadow-sm shadow-cyan-900/20',
+    },
+  ],
 ];
 
-function getCategoryIcon(category: string): typeof LayoutGrid {
+function getCategoryStyle(category: string): CategoryStyle {
   const clean = category.trim();
-  for (const [pattern, Icon] of CATEGORY_ICON_RULES) {
-    if (pattern.test(clean)) return Icon;
+  for (const [pattern, style] of CATEGORY_ICON_RULES) {
+    if (pattern.test(clean)) return style;
   }
-  return Package;
+  return DEFAULT_CATEGORY_STYLE;
 }
 
 export function PosView({
@@ -488,10 +610,10 @@ export function PosView({
       {/* Left: Catalog Column */}
       <div className="lg:col-span-7 xl:col-span-8 space-y-3">
         {/* Compact Hero Utility Strip */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#0D2F2D] to-[#115E59] text-white py-3.5 px-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div className="rounded-2xl bg-[#0F172A] dark:bg-[#151A22] border border-slate-900/10 dark:border-white/10 text-white py-3.5 px-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-4 min-w-0">
             <div>
-              <span className="block text-[11px] font-semibold text-teal-100/80">
+              <span className="block text-[11px] font-semibold text-slate-300">
                 Omzet Hari Ini ({todayStats.count} transaksi)
               </span>
               <strong className="text-lg font-extrabold tracking-tight tabular-nums">
@@ -499,7 +621,7 @@ export function PosView({
               </strong>
             </div>
             {settings.features.wholesale ? (
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-xs font-semibold text-teal-100">
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-xs font-semibold text-slate-200">
                 <Tag size={12} /> Mode{' '}
                 {priceMode === 'wholesale' ? 'Harga Grosir' : 'Harga Eceran'}
               </span>
@@ -508,7 +630,7 @@ export function PosView({
           {settings.features.barcode ? (
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#10B981] hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-extrabold text-xs cursor-pointer"
               onClick={onOpenScanner}
             >
               <Camera size={15} /> Scan Cepat
@@ -524,7 +646,7 @@ export function PosView({
           />
           <input
             type="search"
-            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] text-sm shadow-xs"
+            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] text-sm shadow-xs"
             placeholder={
               settings.features.barcode
                 ? 'Cari barang atau tembak barcode scanner USB + Enter...'
@@ -538,11 +660,12 @@ export function PosView({
         </div>
 
         {/* Category Strip Card */}
-        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] px-3 py-2.5 shadow-xs">
+        <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] px-3 py-2.5 shadow-xs">
           <div className="flex gap-3 overflow-x-auto no-scrollbar">
             {(['Semua', ...categories] as const).map((cat) => {
               const active = selectedCategory === cat;
-              const CategoryIcon = getCategoryIcon(cat);
+              const style = getCategoryStyle(cat);
+              const CategoryIcon = style.icon;
               return (
                 <button
                   key={cat}
@@ -552,17 +675,20 @@ export function PosView({
                 >
                   <span
                     className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-all border ${
-                      active
-                        ? 'bg-[#0F766E] border-[#0F766E] text-white shadow-sm shadow-teal-900/20'
-                        : 'bg-[#E6F6F4] dark:bg-white/5 border-transparent text-[#0F766E] dark:text-teal-300 group-hover:border-[#0F766E]/40'
+                      active ? style.active : style.idle
                     }`}
                   >
-                    <CategoryIcon size={20} strokeWidth={2} />
+                    <CategoryIcon
+                      size={20}
+                      strokeWidth={2.15}
+                      fill="currentColor"
+                      fillOpacity={0.18}
+                    />
                   </span>
                   <span
                     className={`text-[11px] leading-tight whitespace-nowrap ${
                       active
-                        ? 'font-extrabold text-[#0F766E] dark:text-teal-300'
+                        ? 'font-extrabold text-[#1D4ED8] dark:text-blue-300'
                         : 'font-semibold text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -583,20 +709,20 @@ export function PosView({
               className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl text-xs font-bold border cursor-pointer ${
                 favoritesOnly
                   ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300'
-                  : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                  : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
               }`}
               onClick={() => setFavoritesOnly((v) => !v)}
             >
               <Heart size={14} className={favoritesOnly ? 'fill-current' : ''} /> Favorit
             </button>
 
-            <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-0.5">
+            <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-0.5">
               <button
                 type="button"
                 aria-label="Tampilan Grid"
                 className={`h-8 w-8 rounded-lg inline-flex items-center justify-center cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-[#0F766E] text-white'
+                    ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
                 onClick={() => setViewMode('grid')}
@@ -608,7 +734,7 @@ export function PosView({
                 aria-label="Tampilan List"
                 className={`h-8 w-8 rounded-lg inline-flex items-center justify-center cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-[#0F766E] text-white'
+                    ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
                 onClick={() => setViewMode('list')}
@@ -619,12 +745,12 @@ export function PosView({
           </div>
 
           {settings.features.wholesale ? (
-            <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-0.5">
+            <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-0.5">
               <button
                 type="button"
                 className={`min-h-[32px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
                   priceMode === 'retail'
-                    ? 'bg-[#0F766E] text-white'
+                    ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
                 onClick={() => onChangePriceMode('retail')}
@@ -635,7 +761,7 @@ export function PosView({
                 type="button"
                 className={`min-h-[32px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
                   priceMode === 'wholesale'
-                    ? 'bg-[#0F766E] text-white'
+                    ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
                 onClick={() => onChangePriceMode('wholesale')}
@@ -648,7 +774,7 @@ export function PosView({
 
         {/* Product Grid / List */}
         {filteredProducts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#151A22] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
             <ShoppingBag size={32} className="mx-auto mb-2 opacity-60" />
             Tidak ada produk yang cocok dengan filter ini.
           </div>
@@ -669,7 +795,7 @@ export function PosView({
               return (
                 <article
                   key={product.id}
-                  className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] shadow-xs overflow-hidden flex flex-col"
+                  className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] shadow-xs overflow-hidden flex flex-col"
                 >
                   <div className="relative aspect-[4/3] product-stage p-2.5">
                     <img
@@ -727,7 +853,7 @@ export function PosView({
 
                     <div className="flex items-end justify-between gap-2 pt-1">
                       <div className="tabular-nums min-w-0">
-                        <div className="text-sm font-extrabold text-[#0F766E] dark:text-teal-300">
+                        <div className="text-sm font-extrabold text-slate-950 dark:text-white">
                           {formatRupiah(previewPricing.unitPrice)}
                         </div>
                         {previewPricing.isWholesaleActive &&
@@ -745,7 +871,7 @@ export function PosView({
                       <button
                         type="button"
                         aria-label={`Tambah ${product.name} ke keranjang`}
-                        className="min-h-[38px] min-w-[38px] px-2.5 rounded-full bg-[#0F766E] hover:bg-[#0B5D57] text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 shadow-xs cursor-pointer shrink-0 tabular-nums"
+                        className="min-h-[38px] min-w-[38px] px-2.5 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 shadow-xs cursor-pointer shrink-0 tabular-nums"
                         onClick={() => addProductToCart(product, 'base')}
                       >
                         <Plus size={15} />
@@ -771,7 +897,7 @@ export function PosView({
               return (
                 <article
                   key={product.id}
-                  className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-2.5 flex items-center justify-between gap-3"
+                  className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-2.5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="h-14 w-16 rounded-xl product-stage p-1.5 shrink-0">
@@ -794,7 +920,7 @@ export function PosView({
 
                   <div className="flex items-center gap-2.5 shrink-0">
                     <div className="text-right tabular-nums">
-                      <div className="text-sm font-extrabold text-[#0F766E] dark:text-teal-300">
+                      <div className="text-sm font-extrabold text-slate-950 dark:text-white">
                         {formatRupiah(previewPricing.unitPrice)}
                       </div>
                       {previewPricing.isWholesaleActive ? (
@@ -805,7 +931,7 @@ export function PosView({
                     </div>
                     <button
                       type="button"
-                      className="min-h-[40px] min-w-[40px] px-3 rounded-full bg-[#0F766E] hover:bg-[#0B5D57] text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 cursor-pointer tabular-nums"
+                      className="min-h-[40px] min-w-[40px] px-3 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 cursor-pointer tabular-nums"
                       onClick={() => addProductToCart(product, 'base')}
                     >
                       <Plus size={15} />
@@ -829,11 +955,11 @@ export function PosView({
         <div className="lg:hidden fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom,0px)+8px)] z-20 px-3 pointer-events-none">
           <button
             type="button"
-            className="pointer-events-auto w-full min-h-[52px] px-4 rounded-2xl bg-[#0F766E] text-white flex items-center justify-between shadow-lg shadow-teal-900/30 cursor-pointer"
+            className="pointer-events-auto w-full min-h-[52px] px-4 rounded-2xl bg-[#0F172A] dark:bg-[#151A22] border border-white/10 text-white flex items-center justify-between shadow-lg shadow-slate-950/30 cursor-pointer"
             onClick={() => setMobileCartOpen(true)}
           >
             <div className="flex items-baseline gap-2 tabular-nums">
-              <span className="text-xs font-semibold text-teal-100">
+              <span className="text-xs font-semibold text-slate-300">
                 {formatNumber(summary.itemCount)} item
                 {heldCarts.length > 0 ? ` • ${heldCarts.length} ditahan` : ''}
               </span>

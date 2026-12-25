@@ -207,13 +207,13 @@ export function SettingsView({
       </div>
 
       {/* Offline License / Device ID */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0D2F2D] to-[#115E59] text-white p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#0F172A] dark:bg-[#151A22] border border-slate-900/10 dark:border-white/10 text-white p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
-            <KeyRound size={20} className="text-[#10B981]" />
+            <KeyRound size={20} className="text-blue-400" />
           </div>
           <div>
-            <span className="block text-[11px] text-teal-100/80">
+            <span className="block text-[11px] text-slate-300">
               ID Perangkat Lisensi Offline
             </span>
             <strong className="text-lg font-extrabold tracking-wider tabular-nums">
@@ -223,7 +223,7 @@ export function SettingsView({
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#10B981] text-slate-950 text-xs font-extrabold cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-extrabold cursor-pointer"
           onClick={() => void handleCopyDeviceId()}
         >
           <Copy size={14} /> Salin ID Perangkat
@@ -233,7 +233,7 @@ export function SettingsView({
       {/* Store Settings Form */}
       <form
         onSubmit={handleSave}
-        className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-4"
+        className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-4 shadow-xs space-y-4"
       >
         {/* Business Preset & Modules */}
         <div className="space-y-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
@@ -255,8 +255,8 @@ export function SettingsView({
                   onClick={() => handleSelectBusinessPreset(key)}
                   className={`text-left rounded-xl border p-2.5 cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#E6F6F4] dark:bg-teal-500/20 border-[#0F766E] dark:border-teal-400'
-                      : 'border-slate-900/10 dark:border-white/10 hover:border-[#0F766E]/40'
+                      ? 'bg-[#EFF6FF] dark:bg-blue-500/15 border-[#1D4ED8] dark:border-blue-400'
+                      : 'border-slate-900/10 dark:border-white/10 hover:border-[#1D4ED8]/40'
                   }`}
                 >
                   <strong className="block text-xs font-extrabold">
@@ -288,7 +288,7 @@ export function SettingsView({
                   onClick={() => handleToggleFeature(key)}
                   className={`min-h-[38px] px-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
                     enabled
-                      ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                      ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
                       : 'border-slate-900/15 dark:border-white/15 text-slate-500 dark:text-slate-400'
                   }`}
                 >
@@ -324,7 +324,7 @@ export function SettingsView({
             <div className="flex gap-2">
               <input
                 type="text"
-                className="flex-1 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-xs"
+                className="flex-1 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-xs"
                 placeholder="Tambah kategori baru (mis: Pastry, Kopi Susu)..."
                 aria-label="Tambah kategori produk baru"
                 value={newCategory}
@@ -338,7 +338,7 @@ export function SettingsView({
               />
               <button
                 type="button"
-                className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
                 onClick={handleAddCategory}
               >
                 <Plus size={14} /> Tambah
@@ -358,7 +358,7 @@ export function SettingsView({
               id="set-store-name"
               type="text"
               required
-              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
               value={form.storeName}
               onChange={(e) => setForm((s) => ({ ...s, storeName: e.target.value }))}
             />
@@ -370,7 +370,7 @@ export function SettingsView({
             <input
               id="set-store-phone"
               type="tel"
-              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
               value={form.storePhone}
               onChange={(e) => setForm((s) => ({ ...s, storePhone: e.target.value }))}
             />
@@ -384,7 +384,7 @@ export function SettingsView({
           <input
             id="set-store-addr"
             type="text"
-            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
             value={form.storeAddress}
             onChange={(e) => setForm((s) => ({ ...s, storeAddress: e.target.value }))}
           />
@@ -397,7 +397,7 @@ export function SettingsView({
           <input
             id="set-bank-info"
             type="text"
-            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+            className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
             placeholder="Mis: BCA 1234567890 a.n. Warung Berkah • DANA 0812..."
             value={form.bankInfo}
             onChange={(e) => setForm((s) => ({ ...s, bankInfo: e.target.value }))}
@@ -412,7 +412,7 @@ export function SettingsView({
             <input
               id="set-footer"
               type="text"
-              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
               value={form.receiptFooter}
               onChange={(e) =>
                 setForm((s) => ({ ...s, receiptFooter: e.target.value }))
@@ -425,7 +425,7 @@ export function SettingsView({
             </label>
             <select
               id="set-printer-width"
-              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
               value={form.printerWidth}
               onChange={(e) =>
                 setForm((s) => ({
@@ -491,7 +491,7 @@ export function SettingsView({
         <div className="flex justify-end">
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
           >
             <Save size={16} /> Simpan Pengaturan
           </button>
@@ -499,7 +499,7 @@ export function SettingsView({
       </form>
 
       {/* Backup & Reset */}
-      <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-4 shadow-xs space-y-3">
         <h2 className="text-sm font-extrabold">Cadangan &amp; Pulihkan Data Offline</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Seluruh data transaksi, stok, dan kasbon tersimpan di HP ini. Unduh cadangan
@@ -508,14 +508,14 @@ export function SettingsView({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold cursor-pointer"
             onClick={() => void handleExportJson()}
           >
             <Download size={15} /> Unduh Cadangan JSON
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
             onClick={() => backupInputRef.current?.click()}
           >
             <Upload size={15} /> Pulihkan Cadangan JSON
@@ -562,7 +562,7 @@ export function SettingsView({
               </button>
               <button
                 type="button"
-                className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[#1D4ED8] text-white text-sm font-bold cursor-pointer"
                 onClick={async () => {
                   await onRestoreBackup(pendingRestore);
                   setPendingRestore(null);

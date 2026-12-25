@@ -127,16 +127,16 @@ export function KasbonView({
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold cursor-pointer"
           onClick={() => setAddOpen(true)}
         >
           <UserPlus size={16} /> Pelanggan
         </button>
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-r from-[#0D2F2D] to-[#115E59] text-white p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#0F172A] dark:bg-[#151A22] border border-slate-900/10 dark:border-white/10 text-white p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="block text-xs text-teal-100/80">Total Piutang Aktif</span>
+          <span className="block text-xs text-slate-300">Total Piutang Aktif</span>
           <strong className="text-2xl font-extrabold tabular-nums">
             {formatRupiah(totalDebt)}
           </strong>
@@ -154,14 +154,14 @@ export function KasbonView({
           />
           <input
             type="search"
-            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] text-sm"
+            className="w-full min-h-[42px] pl-10 pr-3 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] text-sm"
             placeholder="Cari nama atau nomor WA..."
             aria-label="Cari pelanggan"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-0.5">
+        <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-0.5">
           {(
             [
               ['all', 'Semua'],
@@ -174,7 +174,7 @@ export function KasbonView({
               type="button"
               className={`min-h-[34px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
                 statusFilter === key
-                  ? 'bg-[#0F766E] text-white'
+                  ? 'bg-[#1D4ED8] text-white'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
               onClick={() => setStatusFilter(key)}
@@ -186,7 +186,7 @@ export function KasbonView({
       </div>
 
       {filteredCustomers.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="rounded-2xl border border-dashed border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#151A22] py-10 text-center text-sm text-slate-500 dark:text-slate-400">
           <Users size={32} className="mx-auto mb-2 opacity-60" />
           Belum ada data pelanggan kasbon sesuai filter.
         </div>
@@ -197,7 +197,7 @@ export function KasbonView({
             return (
               <article
                 key={c.id}
-                className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3"
+                className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-4 shadow-xs space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -236,7 +236,7 @@ export function KasbonView({
                     <>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold cursor-pointer"
                         onClick={() => {
                           setPayTarget(c);
                           setPayAmount(String(c.debtBalance));
@@ -295,7 +295,7 @@ export function KasbonView({
               type="text"
               required
               autoFocus
-              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
               placeholder="Contoh: Bu Siti"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -309,7 +309,7 @@ export function KasbonView({
               id="new-cust-phone"
               type="tel"
               inputMode="tel"
-              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm tabular-nums"
               placeholder="0812xxxxxxxx"
               value={newPhone}
               onChange={(e) => setNewPhone(e.target.value)}
@@ -325,7 +325,7 @@ export function KasbonView({
             </button>
             <button
               type="submit"
-              className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[#1D4ED8] text-white text-sm font-bold cursor-pointer"
             >
               Simpan
             </button>
@@ -352,7 +352,7 @@ export function KasbonView({
                 </label>
                 <button
                   type="button"
-                  className="text-xs font-bold text-[#0F766E] dark:text-teal-300 cursor-pointer"
+                  className="text-xs font-bold text-[#1D4ED8] dark:text-blue-300 cursor-pointer"
                   onClick={() => setPayAmount(String(payTarget.debtBalance))}
                 >
                   Bayar Lunas
@@ -364,7 +364,7 @@ export function KasbonView({
                 min="1"
                 required
                 autoFocus
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm font-bold tabular-nums"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm font-bold tabular-nums"
                 value={payAmount}
                 onChange={(e) => setPayAmount(e.target.value)}
               />
@@ -376,7 +376,7 @@ export function KasbonView({
               <input
                 id="kasbon-pay-note"
                 type="text"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm"
                 placeholder="Mis: Transfer BCA / Tunai"
                 value={payNote}
                 onChange={(e) => setPayNote(e.target.value)}
@@ -400,7 +400,7 @@ export function KasbonView({
               </button>
               <button
                 type="submit"
-                className="min-h-[40px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[#1D4ED8] text-white text-sm font-bold cursor-pointer"
               >
                 Catat Pembayaran
               </button>

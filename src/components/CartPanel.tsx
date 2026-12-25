@@ -170,7 +170,7 @@ export function CartPanel({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] shadow-sm overflow-hidden">
+    <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] shadow-sm overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-900/10 dark:border-white/10">
         <div>
@@ -219,11 +219,11 @@ export function CartPanel({
               return (
                 <div
                   key={h.id}
-                  className="inline-flex items-center rounded-lg border border-amber-500/30 bg-white dark:bg-[#0E1418] text-xs shrink-0"
+                  className="inline-flex items-center rounded-lg border border-amber-500/30 bg-white dark:bg-[#0E1218] text-xs shrink-0"
                 >
                   <button
                     type="button"
-                    className="px-2.5 py-1.5 font-semibold hover:text-[#0F766E] dark:hover:text-teal-300 cursor-pointer tabular-nums"
+                    className="px-2.5 py-1.5 font-semibold hover:text-[#1D4ED8] dark:hover:text-blue-300 cursor-pointer tabular-nums"
                     onClick={() => onResumeHeld(h)}
                   >
                     {h.label} ({formatNumber(count)})
@@ -270,7 +270,7 @@ export function CartPanel({
             return (
               <div
                 key={key}
-                className={`rounded-xl border border-slate-900/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#0E1418] p-2.5 space-y-2 ${
+                className={`rounded-xl border border-slate-900/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#0E1218] p-2.5 space-y-2 ${
                   isDeleting ? 'cart-item-deleting' : ''
                 }`}
               >
@@ -278,7 +278,7 @@ export function CartPanel({
                   <img
                     src={product.imageUrl}
                     alt={product.name}
-                    className="h-10 w-10 rounded-lg object-contain bg-white dark:bg-[#161F25] p-1 border border-slate-900/5 shrink-0"
+                    className="h-10 w-10 rounded-lg object-contain bg-white dark:bg-[#151A22] p-1 border border-slate-900/5 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
@@ -300,7 +300,7 @@ export function CartPanel({
                       {hasPack ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-[11px] font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-[11px] font-bold cursor-pointer"
                           onClick={() =>
                             onToggleUnitMode(product.id, line.unitMode)
                           }
@@ -325,7 +325,7 @@ export function CartPanel({
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center rounded-lg border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25]">
+                  <div className="inline-flex items-center rounded-lg border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22]">
                     <button
                       type="button"
                       aria-label={`Kurangi ${product.name}`}
@@ -371,7 +371,7 @@ export function CartPanel({
                   </div>
 
                   <div className="text-right tabular-nums">
-                    <div className="text-xs font-extrabold text-[#0F766E] dark:text-teal-300">
+                    <div className="text-xs font-extrabold text-slate-950 dark:text-white">
                       {formatRupiah(pricing.subtotal)}
                     </div>
                     {pricing.isWholesaleActive &&
@@ -410,8 +410,8 @@ export function CartPanel({
                   type="button"
                   className={`min-h-[34px] rounded-lg text-xs font-bold border tabular-nums cursor-pointer ${
                     discount === d
-                      ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                      : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10 hover:border-[#0F766E]'
+                      ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                      : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10 hover:border-[#1D4ED8]'
                   }`}
                   onClick={() => onChangeDiscount(d)}
                 >
@@ -422,7 +422,7 @@ export function CartPanel({
           </div>
 
           {/* Totals */}
-          <div className="rounded-xl bg-white dark:bg-[#161F25] border border-slate-900/10 dark:border-white/10 p-2.5 space-y-1 text-xs tabular-nums">
+          <div className="rounded-xl bg-white dark:bg-[#151A22] border border-slate-900/10 dark:border-white/10 p-2.5 space-y-1 text-xs tabular-nums">
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>Subtotal</span>
               <span>{formatRupiah(summary.subtotal)}</span>
@@ -435,7 +435,7 @@ export function CartPanel({
             ) : null}
             <div className="flex justify-between pt-1 border-t border-slate-900/10 dark:border-white/10 text-sm font-extrabold">
               <span>Total Tagihan</span>
-              <span className="text-[#0F766E] dark:text-teal-300">
+              <span className="text-slate-950 dark:text-white">
                 {formatRupiah(summary.total)}
               </span>
             </div>
@@ -453,7 +453,7 @@ export function CartPanel({
               <input
                 id="cart-order-note"
                 type="text"
-                className="w-full min-h-[38px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-xs"
+                className="w-full min-h-[38px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-xs"
                 placeholder="Mis: Meja 4, Ice, Less Sugar..."
                 value={orderNote}
                 onChange={(e) => onChangeOrderNote(e.target.value)}
@@ -470,8 +470,8 @@ export function CartPanel({
                         type="button"
                         className={`min-h-[28px] px-2 rounded-lg text-[11px] font-semibold border cursor-pointer ${
                           active
-                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                            : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10'
+                            ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                            : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10'
                         }`}
                         onClick={() => {
                           const parts = orderNote
@@ -519,8 +519,8 @@ export function CartPanel({
                 type="button"
                 className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl border text-[11px] font-bold cursor-pointer ${
                   paymentMethod === key
-                    ? 'bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 border-[#0F766E] dark:border-teal-400'
-                    : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                    ? 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 border-[#1D4ED8] dark:border-blue-400'
+                    : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10 text-slate-600 dark:text-slate-300'
                 }`}
                 onClick={() => onChangePaymentMethod(key)}
               >
@@ -536,7 +536,7 @@ export function CartPanel({
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  className="min-h-[32px] px-2.5 rounded-lg bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                  className="min-h-[32px] px-2.5 rounded-lg bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold cursor-pointer"
                   onClick={() => onChangeCashReceived(String(summary.total))}
                 >
                   Pas
@@ -545,7 +545,7 @@ export function CartPanel({
                   <button
                     key={amt}
                     type="button"
-                    className="min-h-[32px] px-2.5 rounded-lg bg-white dark:bg-[#161F25] border border-slate-900/10 dark:border-white/10 text-xs font-bold tabular-nums cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-white dark:bg-[#151A22] border border-slate-900/10 dark:border-white/10 text-xs font-bold tabular-nums cursor-pointer"
                     onClick={() => onChangeCashReceived(String(amt))}
                   >
                     {amt / 1000}rb
@@ -564,7 +564,7 @@ export function CartPanel({
                     id="inline-cash-received"
                     type="number"
                     min="0"
-                    className="w-full min-h-[40px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm font-bold tabular-nums"
+                    className="w-full min-h-[40px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-sm font-bold tabular-nums"
                     value={cashReceived}
                     onChange={(e) => onChangeCashReceived(e.target.value)}
                   />
@@ -589,7 +589,7 @@ export function CartPanel({
 
           {/* QRIS Controls */}
           {paymentMethod === 'qris' ? (
-            <div className="rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-2.5 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-2.5 flex items-center justify-between gap-3">
               {settings.qrisImageUrl ? (
                 <>
                   <img
@@ -605,7 +605,7 @@ export function CartPanel({
                   </div>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-lg bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
                     onClick={() => setQrisZoomOpen(true)}
                   >
                     <Maximize2 size={14} /> Perbesar
@@ -622,7 +622,7 @@ export function CartPanel({
 
           {/* Transfer Controls */}
           {paymentMethod === 'transfer' ? (
-            <div className="rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-2.5 flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#151A22] p-2.5 flex items-center justify-between gap-2">
               <div className="text-xs min-w-0">
                 <strong className="block text-slate-700 dark:text-slate-200">
                   Rekening / E-Wallet Toko
@@ -634,7 +634,7 @@ export function CartPanel({
               {settings.bankInfo ? (
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-lg bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-lg bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-blue-300 text-xs font-bold shrink-0 cursor-pointer"
                   onClick={() => void handleCopyBank()}
                 >
                   <Copy size={13} /> Salin
@@ -654,8 +654,8 @@ export function CartPanel({
                       type="button"
                       className={`min-h-[30px] px-2.5 rounded-full text-xs font-semibold border cursor-pointer ${
                         customerName === c.name
-                          ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                          : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10'
+                          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                          : 'bg-white dark:bg-[#151A22] border-slate-900/10 dark:border-white/10'
                       }`}
                       onClick={() => onSelectCustomerChip(c)}
                     >
@@ -667,7 +667,7 @@ export function CartPanel({
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
-                  className="min-h-[40px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-xs"
+                  className="min-h-[40px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-xs"
                   placeholder="Nama pelanggan *"
                   aria-label="Nama pelanggan kasbon"
                   value={customerName}
@@ -676,7 +676,7 @@ export function CartPanel({
                 <input
                   type="tel"
                   inputMode="tel"
-                  className="min-h-[40px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-xs tabular-nums"
+                  className="min-h-[40px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1218] text-xs tabular-nums"
                   placeholder="No. WA (0812...)"
                   aria-label="Nomor WhatsApp pelanggan"
                   value={customerPhone}
@@ -705,7 +705,7 @@ export function CartPanel({
           <button
             type="button"
             disabled={submitting || !validation.ok}
-            className="w-full min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer"
+            className="w-full min-h-[48px] rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer"
             onClick={onSubmitPayment}
           >
             {submitting ? (
@@ -737,13 +737,13 @@ export function CartPanel({
             <span className="block text-xs text-slate-500 dark:text-slate-400">
               Total Pembayaran
             </span>
-            <strong className="text-2xl font-extrabold text-[#0F766E] dark:text-teal-300">
+            <strong className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
               {formatRupiah(summary.total)}
             </strong>
           </div>
           <button
             type="button"
-            className="w-full min-h-[44px] rounded-xl bg-[#0F766E] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             onClick={() => setQrisZoomOpen(false)}
           >
             <Receipt size={16} /> Kembali ke Kasir
