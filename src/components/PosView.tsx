@@ -1,13 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Camera,
+  Cigarette,
+  Coffee,
+  Cookie,
+  Croissant,
+  CupSoda,
+  Droplets,
+  Flame,
   Heart,
+  IceCreamCone,
   LayoutGrid,
   List,
+  Milk,
+  Package,
+  PenTool,
+  Pill,
   Plus,
   Search,
   ShoppingBag,
+  ShoppingBasket,
+  Soup,
+  Sparkles,
   Tag,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { playBeep } from '../core/audio.ts';
 import {
@@ -62,15 +78,34 @@ interface PosViewProps {
   onNotify: (msg: string) => void;
 }
 
-const CATEGORY_THUMBNAILS: Record<string, string> = {
-  Semua: './assets/products/beras.png',
-  Sembako: './assets/products/minyak-goreng.png',
-  Minuman: './assets/products/aqua.png',
-  'Mie & Instan': './assets/products/indomie.png',
-  'Snack & Susu': './assets/products/snack.png',
-  'Sabun & RT': './assets/products/sabun.png',
-  'Gas & Lain': './assets/products/gas-lpg.png',
-};
+const CATEGORY_ICON_RULES: ReadonlyArray<
+  readonly [RegExp, typeof LayoutGrid]
+> = [
+  [/^semua$/i, LayoutGrid],
+  [/non[- ]?kopi|boba|teh|jus|minum|drink|soda|sirup/i, CupSoda],
+  [/kopi|coffee|espresso|latte|cappuccino|americano/i, Coffee],
+  [/es krim|ice cream|gelato/i, IceCreamCone],
+  [/pastry|roti|bakery|kue|donat/i, Croissant],
+  [/snack|camilan|keripik|biskuit/i, Cookie],
+  [/susu|milk|dairy|yogurt/i, Milk],
+  [/mie|instan|soup|soto|bakso|ramen/i, Soup],
+  [/makan|nasi|food|lauk|ayam|goreng/i, UtensilsCrossed],
+  [/add-?on|topping|extra|tambahan/i, Sparkles],
+  [/rokok|tembakau|kretek|vape/i, Cigarette],
+  [/gas|lpg|elpiji|listrik|token/i, Flame],
+  [/sabun|deterjen|\brt\b|kebersihan|harian|sh?ampo|cuci|mandi/i, Droplets],
+  [/sembako|beras|minyak|gula|telur|bumbu|kecap|dapur|utama/i, ShoppingBasket],
+  [/atk|tulis|buku|kertas|pulpen|aksesoris/i, PenTool],
+  [/obat|vitamin|kesehatan/i, Pill],
+];
+
+function getCategoryIcon(category: string): typeof LayoutGrid {
+  const clean = category.trim();
+  for (const [pattern, Icon] of CATEGORY_ICON_RULES) {
+    if (pattern.test(clean)) return Icon;
+  }
+  return Package;
+}
 
 export function PosView({
   products,
@@ -507,9 +542,7 @@ export function PosView({
           <div className="flex gap-3 overflow-x-auto no-scrollbar">
             {(['Semua', ...categories] as const).map((cat) => {
               const active = selectedCategory === cat;
-              const thumb =
-                CATEGORY_THUMBNAILS[cat] ||
-                products.find((p) => p.category === cat)?.imageUrl;
+              const CategoryIcon = getCategoryIcon(cat);
               return (
                 <button
                   key={cat}
@@ -518,28 +551,13 @@ export function PosView({
                   className="flex flex-col items-center gap-1 shrink-0 min-w-[60px] cursor-pointer group"
                 >
                   <span
-                    className={`h-11 w-11 rounded-full flex items-center justify-center p-1.5 transition-colors border ${
+                    className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-all border ${
                       active
-                        ? 'bg-[#0F766E] border-[#0F766E] shadow-sm'
-                        : 'bg-[#E6F6F4] dark:bg-white/5 border-transparent group-hover:border-[#0F766E]/40'
+                        ? 'bg-[#0F766E] border-[#0F766E] text-white shadow-sm shadow-teal-900/20'
+                        : 'bg-[#E6F6F4] dark:bg-white/5 border-transparent text-[#0F766E] dark:text-teal-300 group-hover:border-[#0F766E]/40'
                     }`}
                   >
-                    {thumb ? (
-                      <img
-                        src={thumb}
-                        alt=""
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
-                      <Tag
-                        size={18}
-                        className={
-                          active
-                            ? 'text-white'
-                            : 'text-[#0F766E] dark:text-teal-300'
-                        }
-                      />
-                    )}
+                    <CategoryIcon size={20} strokeWidth={2} />
                   </span>
                   <span
                     className={`text-[11px] leading-tight whitespace-nowrap ${
