@@ -4,8 +4,8 @@
   "description": "Aplikasi kasir offline-first untuk warung sembako dan toko grosir.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#09090B",
+  "background_color": "#F7F7F1",
+  "theme_color": "#0A0A0A",
   "icons": [
     {
       "src": "./icon.svg",

@@ -312,8 +312,8 @@ export function ReceiptDialog({
   const statusClass = isVoid
     ? 'bg-[#DC2626] text-white'
     : isKasbon
-      ? 'bg-[#F59E0B] text-white'
-      : 'bg-[#16A34A] text-white';
+      ? 'bg-[#6F7780] text-white'
+      : 'bg-[#C7FF2E] text-[#0A0A0A]';
 
   const showMiniLogo =
     settings.showLogoOnReceipt && Boolean(settings.storeLogoUrl);
@@ -437,26 +437,26 @@ export function ReceiptDialog({
       size="sm"
       frameless
     >
-      <div className="bg-[#EAE9E4] dark:bg-[#111113] p-3.5 sm:p-4 space-y-3">
+      <div className="bg-[#C9D0D6]/35 dark:bg-[#0A0A0A] p-3.5 sm:p-4 space-y-3">
         {/* Top Floating Pill Header (Invoice.jpg Reference) */}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             aria-label="Tutup struk"
-            className="h-10 w-10 rounded-full bg-white dark:bg-[#1E1E22] shadow-xs text-[#111113] dark:text-white inline-flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-[#26262C] cursor-pointer shrink-0"
+            className="h-10 w-10 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 shadow-xs text-[#0A0A0A] dark:text-[#F7F7F1] inline-flex items-center justify-center hover:bg-[#EAECE8] dark:hover:bg-[#25292E] cursor-pointer shrink-0"
             onClick={onClose}
           >
             <ArrowLeft size={17} />
           </button>
 
-          <span className="rounded-full bg-white dark:bg-[#1E1E22] px-4 py-2 shadow-xs text-xs font-bold font-mono text-[#111113] dark:text-white truncate max-w-[190px]">
+          <span className="rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 px-4 py-2 shadow-xs text-xs font-bold font-mono text-[#0A0A0A] dark:text-[#F7F7F1] truncate max-w-[190px]">
             {transaction.receiptNo}
           </span>
 
           <button
             type="button"
             aria-label="Kirim struk ke WhatsApp"
-            className="h-10 w-10 rounded-full bg-white dark:bg-[#1E1E22] shadow-xs text-[#111113] dark:text-white inline-flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-[#26262C] cursor-pointer shrink-0"
+            className="h-10 w-10 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 shadow-xs text-[#0A0A0A] dark:text-[#C7FF2E] inline-flex items-center justify-center hover:bg-[#EAECE8] dark:hover:bg-[#25292E] cursor-pointer shrink-0"
             onClick={() =>
               window.open(
                 buildWhatsAppReceiptUrl(transaction, settings, targetPhone),
@@ -470,11 +470,11 @@ export function ReceiptDialog({
         </div>
 
         {/* Physical Paper Sheet with Folded Top-Right Corner & Store Kop */}
-        <div className="relative invoice-paper bg-white dark:bg-[#1A1A1E] rounded-tl-[20px] rounded-bl-[20px] px-4 pt-4 pb-8 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
+        <div className="relative invoice-paper bg-white dark:bg-[#141618] rounded-tl-[20px] rounded-bl-[20px] px-4 pt-4 pb-8 shadow-[0_6px_24px_rgba(10,10,10,0.06)]">
           {/* Folded Corner Flap */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 h-7 w-7 rounded-bl-[6px] bg-[#E3E2DC] dark:bg-[#2A2A32] shadow-[-2px_2px_6px_rgba(0,0,0,0.06)]"
+            className="pointer-events-none absolute top-0 right-0 h-7 w-7 rounded-bl-[6px] bg-[#C9D0D6] dark:bg-[#1D2024] shadow-[-2px_2px_6px_rgba(10,10,10,0.08)]"
           />
 
           <ReceiptPaper
@@ -485,20 +485,20 @@ export function ReceiptDialog({
         </div>
 
         {/* Overlapping Floating Bottom Summary & Primary Print Card */}
-        <div className="-mt-6 relative z-10 rounded-[26px] bg-white dark:bg-[#1C1C21] p-4 shadow-[0_-8px_28px_rgba(0,0,0,0.08)] border border-black/[0.04] dark:border-white/[0.08] space-y-3.5 text-[#111113] dark:text-white">
-          <div className="w-8 h-1 rounded-full bg-zinc-200 dark:bg-white/15 mx-auto" />
+        <div className="-mt-6 relative z-10 rounded-[26px] bg-[#F7F7F1] dark:bg-[#141618] p-4 shadow-[0_-8px_28px_rgba(10,10,10,0.12)] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 space-y-3.5 text-[#0A0A0A] dark:text-[#F7F7F1]">
+          <div className="w-8 h-1 rounded-full bg-[#C9D0D6] dark:bg-[#6F7780]/50 mx-auto" />
 
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-lg font-extrabold tracking-tight leading-none">
                 Struk
               </h2>
-              <span className="mt-1 block text-xs font-mono text-zinc-400">
+              <span className="mt-1 block text-xs font-mono text-[#6F7780] dark:text-[#C9D0D6]/75">
                 {transaction.receiptNo}
               </span>
             </div>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 shrink-0 ${statusClass}`}
+              className={`px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center gap-1 shrink-0 ${statusClass}`}
             >
               <CheckCircle2 size={12} />
               <span>{statusLabel}</span>
@@ -507,12 +507,12 @@ export function ReceiptDialog({
 
           {/* Dari -> Untuk Strip */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-zinc-400 px-0.5">
+            <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-[#6F7780] px-0.5">
               <span>Dari</span>
               <span>Untuk</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="flex-1 min-w-0 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] px-2.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold">
+              <span className="flex-1 min-w-0 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 px-2.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold">
                 {showMiniLogo ? (
                   <img
                     src={settings.storeLogoUrl}
@@ -520,19 +520,19 @@ export function ReceiptDialog({
                     className="h-5 w-5 rounded-full object-contain bg-white p-0.5 shrink-0"
                   />
                 ) : (
-                  <span className="h-5 w-5 rounded-full bg-[#F97316] text-white inline-flex items-center justify-center shrink-0">
+                  <span className="h-5 w-5 rounded-full bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A] inline-flex items-center justify-center shrink-0">
                     <Store size={11} />
                   </span>
                 )}
                 <span className="truncate">{settings.storeName}</span>
               </span>
 
-              <span className="h-6 w-6 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] text-zinc-500 dark:text-zinc-300 inline-flex items-center justify-center shrink-0">
+              <span className="h-6 w-6 rounded-full bg-white dark:bg-[#1D2024] text-[#6F7780] dark:text-[#C9D0D6] inline-flex items-center justify-center shrink-0">
                 <ArrowRight size={12} />
               </span>
 
-              <span className="flex-1 min-w-0 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] px-2.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold">
-                <span className="h-5 w-5 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#111113] inline-flex items-center justify-center shrink-0">
+              <span className="flex-1 min-w-0 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 px-2.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold">
+                <span className="h-5 w-5 rounded-full bg-[#6F7780] text-white dark:bg-[#C9D0D6]/20 dark:text-[#C9D0D6] inline-flex items-center justify-center shrink-0">
                   <User size={11} />
                 </span>
                 <span className="truncate">
@@ -545,19 +545,19 @@ export function ReceiptDialog({
           {/* Big Total + Payment Info */}
           <div className="flex items-end justify-between gap-2 pt-0.5">
             <div className="tabular-nums">
-              <span className="text-base font-medium text-zinc-400 mr-1">Rp</span>
+              <span className="text-base font-medium text-[#6F7780] mr-1">Rp</span>
               <strong className="text-2xl font-extrabold tracking-tight">
                 {formatNumber(transaction.total)}
               </strong>
             </div>
             <div className="text-right text-xs">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6F7780]">
                 Pembayaran
               </span>
               <strong className="block font-bold">
                 {paymentMethodLabel(transaction.paymentMethod)}
               </strong>
-              <span className="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+              <span className="block text-[11px] font-semibold text-[#6F7780] dark:text-[#C7FF2E] tabular-nums">
                 {transaction.paymentMethod === 'cash'
                   ? `Kembali ${formatRupiah(transaction.changeAmount)}`
                   : statusLabel}
@@ -570,7 +570,7 @@ export function ReceiptDialog({
             <button
               type="button"
               disabled={androidNative && btBusy}
-              className="flex-1 min-h-[48px] px-5 rounded-full bg-[#1C1C1F] hover:bg-black dark:bg-white dark:text-[#111113] dark:hover:bg-zinc-200 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
+              className="flex-1 min-h-[48px] px-5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
               onClick={() =>
                 androidNative
                   ? void handleBluetoothPrint()
@@ -587,8 +587,8 @@ export function ReceiptDialog({
               aria-expanded={moreOpen}
               className={`h-12 w-12 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                 moreOpen
-                  ? 'bg-[#1C1C1F] text-white dark:bg-white dark:text-[#111113]'
-                  : 'bg-[#F2F2F0] dark:bg-[#26262C] hover:bg-zinc-200 dark:hover:bg-white/15 text-[#111113] dark:text-white'
+                  ? 'bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A]'
+                  : 'bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-[#0A0A0A] dark:text-[#F7F7F1]'
               }`}
               onClick={() => setMoreOpen((v) => !v)}
             >
@@ -597,11 +597,11 @@ export function ReceiptDialog({
           </div>
 
           {androidNative && savedPrinter && !btDevices ? (
-            <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 px-1">
+            <div className="flex items-center justify-between text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75 px-1">
               <span className="truncate">Printer: {savedPrinter.name}</span>
               <button
                 type="button"
-                className="font-bold text-[#111113] dark:text-white underline cursor-pointer shrink-0 ml-2"
+                className="font-bold text-[#0A0A0A] dark:text-[#C7FF2E] underline cursor-pointer shrink-0 ml-2"
                 onClick={() => void handleChangeBluetoothPrinter()}
               >
                 Ganti
@@ -610,14 +610,14 @@ export function ReceiptDialog({
           ) : null}
 
           {btDevices ? (
-            <div className="rounded-2xl bg-[#F5F5F4] dark:bg-[#26262C] p-2.5 space-y-1.5">
+            <div className="rounded-2xl bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
+                <span className="text-[11px] font-bold text-[#0A0A0A] dark:text-[#F7F7F1]">
                   Pilih Printer Bluetooth
                 </span>
                 <button
                   type="button"
-                  className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                  className="text-[11px] text-[#6F7780] hover:text-[#0A0A0A] dark:hover:text-[#F7F7F1] cursor-pointer"
                   onClick={() => setBtDevices(null)}
                 >
                   Tutup
@@ -630,10 +630,10 @@ export function ReceiptDialog({
                     type="button"
                     disabled={btBusy}
                     onClick={() => void handlePickBluetoothDevice(dev)}
-                    className="w-full flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#1C1C21] px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-[#303038] cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#F7F7F1] dark:bg-[#141618] px-3 py-2 text-left text-xs font-semibold hover:bg-[#C7FF2E]/30 dark:hover:bg-[#C7FF2E]/15 cursor-pointer"
                   >
                     <span className="truncate">{dev.name}</span>
-                    <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                    <span className="text-[10px] font-mono text-[#6F7780] shrink-0">
                       {dev.address}
                     </span>
                   </button>
@@ -644,21 +644,21 @@ export function ReceiptDialog({
 
           {/* Expandable Options Tray (WhatsApp, PDF/USB or ESC/POS BT, Bagikan, RawBT, Thermal Text Preview) */}
           {moreOpen ? (
-            <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
+            <div className="pt-2 border-t border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 space-y-2.5">
               <div className="flex gap-2">
                 <input
                   id="wa-receipt-phone"
                   type="tel"
                   inputMode="tel"
                   aria-label="No. WhatsApp Pembeli"
-                  className="flex-1 min-h-[40px] px-3.5 rounded-full border border-black/[0.08] dark:border-white/10 bg-[#F5F5F4] dark:bg-[#26262C] text-xs tabular-nums"
+                  className="flex-1 min-h-[40px] px-3.5 rounded-full border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-xs tabular-nums"
                   placeholder="No. WA pembeli (0812...)"
                   value={waPhone}
                   onChange={(e) => setWaPhone(e.target.value)}
                 />
                 <button
                   type="button"
-                  className="min-h-[40px] px-4 rounded-full bg-[#E6F9EE] text-[#15803D] hover:bg-emerald-200/70 dark:bg-emerald-500/20 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="min-h-[40px] px-4 rounded-full bg-[#C7FF2E] text-[#0A0A0A] hover:bg-[#B8F020] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   onClick={() =>
                     window.open(
                       buildWhatsAppReceiptUrl(transaction, settings, targetPhone),
@@ -675,7 +675,7 @@ export function ReceiptDialog({
                 {androidNative ? (
                   <button
                     type="button"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer"
                     onClick={() => onPrint(transaction, settings.printerWidth)}
                   >
                     <Printer size={14} /> PDF / USB
@@ -684,7 +684,7 @@ export function ReceiptDialog({
                   <button
                     type="button"
                     disabled={btBusy}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer disabled:opacity-50"
                     onClick={() => void handleBluetoothPrint()}
                   >
                     <Bluetooth size={14} /> {btBusy ? 'Cetak...' : 'ESC/POS BT'}
@@ -693,7 +693,7 @@ export function ReceiptDialog({
 
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer"
                   onClick={() => void handleShareReceipt()}
                 >
                   <Share2 size={14} /> Bagikan
@@ -701,7 +701,7 @@ export function ReceiptDialog({
 
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-[#F5F5F4] dark:bg-[#26262C] hover:bg-zinc-200/80 dark:hover:bg-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer"
                   onClick={() => void handleCopy()}
                 >
                   <Copy size={14} /> RawBT
@@ -710,7 +710,7 @@ export function ReceiptDialog({
 
               <button
                 type="button"
-                className="w-full min-h-[38px] px-3 rounded-full border border-black/[0.08] dark:border-white/10 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#F5F5F4] dark:hover:bg-[#26262C] cursor-pointer"
+                className="w-full min-h-[38px] px-3 rounded-full border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-white dark:hover:bg-[#1D2024] cursor-pointer"
                 onClick={() => setShowRawThermal((v) => !v)}
               >
                 <FileText size={14} />
@@ -721,7 +721,7 @@ export function ReceiptDialog({
 
               {showRawThermal ? (
                 <pre
-                  className={`mx-auto p-3 rounded-2xl bg-[#F5F5F4] dark:bg-[#111113] text-[#111113] dark:text-zinc-100 border border-dashed border-zinc-300 dark:border-white/15 font-mono text-[11px] leading-snug overflow-x-auto whitespace-pre tabular-nums ${
+                  className={`mx-auto p-3 rounded-2xl bg-white dark:bg-[#0A0A0A] text-[#0A0A0A] dark:text-[#F7F7F1] border border-dashed border-[#C9D0D6] dark:border-[#6F7780]/40 font-mono text-[11px] leading-snug overflow-x-auto whitespace-pre tabular-nums ${
                     settings.printerWidth === 80 ? 'max-w-[50ch]' : 'max-w-[34ch]'
                   }`}
                 >

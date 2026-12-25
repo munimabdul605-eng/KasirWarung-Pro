@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'KasirWarung Pro',
   webDir: 'dist',
   android: {
-    backgroundColor: '#09090B',
+    backgroundColor: '#0A0A0A',
     allowMixedContent: false,
   },
   plugins: {

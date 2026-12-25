@@ -38,7 +38,7 @@ export function applyThemeToDocument(override: 'light' | 'dark' | null): Resolve
   if (themeColorMeta) {
     themeColorMeta.setAttribute(
       'content',
-      resolved === 'dark' ? '#09090B' : '#FFFFFF'
+      resolved === 'dark' ? '#0A0A0A' : '#F7F7F1'
     );
   }
   document.documentElement.classList.toggle('dark', resolved === 'dark');

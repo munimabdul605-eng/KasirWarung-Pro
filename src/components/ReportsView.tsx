@@ -79,10 +79,10 @@ export function ReportsView({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const isDark = theme === 'dark';
-    const textColor = isDark ? '#A1A1AA' : '#52525B';
+    const textColor = isDark ? '#C9D0D6' : '#6F7780';
     const gridColor = isDark
-      ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(9, 9, 11, 0.07)';
+      ? 'rgba(201, 208, 214, 0.12)'
+      : 'rgba(111, 119, 128, 0.18)';
 
     const chart = new Chart(canvas, {
       type: 'bar',
@@ -92,13 +92,15 @@ export function ReportsView({
           {
             label: 'Omzet (Rp)',
             data: stats.byCategory.map((c) => c.revenue),
-            backgroundColor: isDark ? '#FAFAFA' : '#09090B',
+            backgroundColor: isDark ? '#C9D0D6' : '#0A0A0A',
             borderRadius: 6,
           },
           {
             label: 'Laba (Rp)',
             data: stats.byCategory.map((c) => c.profit),
-            backgroundColor: '#16A34A',
+            backgroundColor: '#C7FF2E',
+            borderColor: isDark ? '#C7FF2E' : '#0A0A0A',
+            borderWidth: isDark ? 0 : 1,
             borderRadius: 6,
           },
         ],
@@ -155,16 +157,16 @@ export function ReportsView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-[#09090B] dark:text-white">
+          <h1 className="text-xl font-extrabold tracking-tight text-[#0A0A0A] dark:text-[#F7F7F1]">
             Laporan Penjualan
           </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
             Ringkasan omzet, estimasi laba per kategori, dan riwayat struk
           </p>
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white text-xs font-bold cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
           onClick={() => void handleExportCsv()}
         >
           <FileSpreadsheet size={15} /> Ekspor CSV
@@ -185,8 +187,8 @@ export function ReportsView({
             type="button"
             className={`min-h-[36px] px-4 rounded-full text-xs font-bold cursor-pointer transition-colors ${
               range === key
-                ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
-                : 'bg-[#F4F5F7] dark:bg-[#16161A] text-zinc-600 dark:text-zinc-300'
+                ? 'bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A]'
+                : 'bg-white dark:bg-[#141618] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 text-[#6F7780] dark:text-[#C9D0D6]'
             }`}
             onClick={() => setRange(key)}
           >
@@ -197,35 +199,35 @@ export function ReportsView({
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-[22px] bg-[#F4F5F7] dark:bg-[#16161A] p-4">
-          <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-[22px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4">
+          <span className="block text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
             Total Omzet
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-[#09090B] dark:text-white tabular-nums">
+          <strong className="mt-1 block text-lg font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1] tabular-nums">
             {formatRupiah(stats.revenue)}
           </strong>
         </div>
-        <div className="rounded-[22px] bg-[#F4F5F7] dark:bg-[#16161A] p-4">
-          <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-[22px] bg-[#0A0A0A] dark:bg-[#141618] border border-[#C7FF2E]/40 p-4">
+          <span className="block text-xs text-[#C9D0D6]/80">
             Estimasi Laba
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-[#15803D] dark:text-emerald-400 tabular-nums">
+          <strong className="mt-1 block text-lg font-extrabold text-[#C7FF2E] tabular-nums">
             {formatRupiah(stats.profit)}
           </strong>
         </div>
-        <div className="rounded-[22px] bg-[#F4F5F7] dark:bg-[#16161A] p-4">
-          <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-[22px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4">
+          <span className="block text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
             Jumlah Transaksi
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-[#09090B] dark:text-white tabular-nums">
+          <strong className="mt-1 block text-lg font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1] tabular-nums">
             {stats.txCount} struk
           </strong>
         </div>
-        <div className="rounded-[22px] bg-[#F4F5F7] dark:bg-[#16161A] p-4">
-          <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-[22px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4">
+          <span className="block text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
             Piutang Kasbon
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-[#B45309] dark:text-amber-400 tabular-nums">
+          <strong className="mt-1 block text-lg font-extrabold text-[#0A0A0A] dark:text-[#C9D0D6] tabular-nums">
             {formatRupiah(stats.totalActiveDebt)}
           </strong>
         </div>
@@ -233,20 +235,20 @@ export function ReportsView({
 
       {/* Chart + Payment Methods */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-7 rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4">
-          <h2 className="text-sm font-extrabold mb-3 text-[#09090B] dark:text-white">
+        <div className="lg:col-span-7 rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4">
+          <h2 className="text-sm font-extrabold mb-3 text-[#0A0A0A] dark:text-[#F7F7F1]">
             Omzet vs Laba per Kategori
           </h2>
-          <div className="h-56 rounded-[18px] bg-white dark:bg-[#1F1F24] p-3">
+          <div className="h-56 rounded-[18px] bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/40 dark:border-[#C9D0D6]/10 p-3">
             <canvas ref={canvasRef} />
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 space-y-3">
-          <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
+        <div className="lg:col-span-5 rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 space-y-3">
+          <h2 className="text-sm font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
             Metode Pembayaran
           </h2>
-          <div className="rounded-[18px] bg-white dark:bg-[#1F1F24] p-3.5 space-y-3">
+          <div className="rounded-[18px] bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/40 dark:border-[#C9D0D6]/10 p-3.5 space-y-3">
             {(['cash', 'qris', 'transfer', 'kasbon'] as PaymentMethod[]).map((m) => {
               const row = stats.byMethod[m];
               const pct =
@@ -256,14 +258,14 @@ export function ReportsView({
               return (
                 <div key={m} className="space-y-1 text-xs tabular-nums">
                   <div className="flex justify-between">
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-200">
+                    <span className="font-semibold text-[#6F7780] dark:text-[#C9D0D6]">
                       {paymentMethodLabel(m)} ({row.count}x)
                     </span>
                     <strong>{formatRupiah(row.total)}</strong>
                   </div>
-                  <div className="h-2 rounded-full bg-[#F4F5F7] dark:bg-white/10 overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#C9D0D6]/45 dark:bg-[#141618] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#09090B] dark:bg-white"
+                      className="h-full rounded-full bg-[#0A0A0A] dark:bg-[#C7FF2E]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -275,12 +277,12 @@ export function ReportsView({
       </div>
 
       {/* Clickable Transaction History */}
-      <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 space-y-2.5">
-        <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
+      <div className="rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 space-y-2.5">
+        <h2 className="text-sm font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
           Riwayat Transaksi
         </h2>
         {transactions.length === 0 ? (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 py-4 text-center">
+          <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75 py-4 text-center">
             Belum ada transaksi tercatat.
           </p>
         ) : (
@@ -288,7 +290,7 @@ export function ReportsView({
             {transactions.slice(0, 60).map((tx) => (
               <div
                 key={tx.id}
-                className="rounded-[18px] bg-white dark:bg-[#1F1F24] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                className="rounded-[18px] bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
               >
                 <button
                   type="button"
@@ -296,10 +298,10 @@ export function ReportsView({
                   onClick={() => onOpenReceipt(tx)}
                 >
                   <div className="flex items-center gap-2">
-                    <strong className="text-xs font-extrabold text-[#09090B] dark:text-white group-hover:underline tabular-nums">
+                    <strong className="text-xs font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1] group-hover:underline tabular-nums">
                       {tx.receiptNo}
                     </strong>
-                    <span className="px-2 py-0.5 rounded-full bg-[#F4F5F7] dark:bg-white/10 text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#C9D0D6]/45 dark:bg-[#141618] text-[10px] font-bold">
                       {paymentMethodLabel(tx.paymentMethod)}
                     </span>
                     {tx.voidedAt ? (
@@ -308,19 +310,19 @@ export function ReportsView({
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums mt-0.5">
+                  <p className="text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75 tabular-nums mt-0.5">
                     {formatDateTimeID(tx.createdAt)}
                     {tx.customerName ? ` • ${tx.customerName}` : ''}
                   </p>
                 </button>
 
                 <div className="flex items-center gap-2 tabular-nums">
-                  <strong className="text-sm font-extrabold text-[#09090B] dark:text-white">
+                  <strong className="text-sm font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
                     {formatRupiah(tx.total)}
                   </strong>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 min-h-[34px] px-3 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-[#09090B] dark:text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[34px] px-3 rounded-full bg-[#F7F7F1] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 text-[#0A0A0A] dark:text-[#F7F7F1] text-xs font-bold cursor-pointer"
                     onClick={() => onOpenReceipt(tx)}
                   >
                     <Receipt size={13} /> Struk
@@ -362,7 +364,7 @@ export function ReportsView({
               <button
                 type="button"
                 autoFocus
-                className="min-h-[40px] px-4 rounded-full bg-[#F4F5F7] dark:bg-[#1F1F24] text-sm font-semibold cursor-pointer"
+                className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-sm font-semibold cursor-pointer"
                 onClick={() => setVoidTarget(null)}
               >
                 Batal

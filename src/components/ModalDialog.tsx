@@ -119,43 +119,43 @@ export function ModalDialog({
         <div className="relative pt-[18px] flex flex-col max-h-[92dvh] w-full">
           <button
             type="button"
-            className="absolute top-0 left-1/2 -translate-x-1/2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#24242A] text-[#111113] dark:text-white shadow-[0_6px_18px_rgba(0,0,0,0.16)] border border-black/[0.06] dark:border-white/10 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+            className="absolute top-0 left-1/2 -translate-x-1/2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#1D2024] text-[#0A0A0A] dark:text-[#F7F7F1] shadow-[0_6px_18px_rgba(10,10,10,0.18)] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
             aria-label="Tutup dialog"
             onClick={() => dialogRef.current?.close()}
           >
             <X size={17} strokeWidth={2.25} />
           </button>
 
-          <div className="flex flex-col min-h-0 drop-shadow-[0_20px_44px_rgba(9,9,11,0.22)]">
+          <div className="flex flex-col min-h-0 drop-shadow-[0_20px_44px_rgba(10,10,10,0.24)]">
             {/* Concave Notch Top Cap (Popup.jpg Reference) */}
             <div className="flex w-full h-[32px] shrink-0">
-              <div className="flex-1 -mr-[1px] bg-white dark:bg-[#18181C] rounded-tl-[30px]" />
+              <div className="flex-1 -mr-[1px] bg-[#F7F7F1] dark:bg-[#141618] rounded-tl-[30px]" />
               <svg
                 width="112"
                 height="32"
                 viewBox="0 0 112 32"
                 aria-hidden="true"
-                className="w-[112px] h-[32px] shrink-0 text-white dark:text-[#18181C] block"
+                className="w-[112px] h-[32px] shrink-0 text-[#F7F7F1] dark:text-[#141618] block"
               >
                 <path
                   d="M0 0 H14 C26 0 28 28 56 28 C84 28 86 0 98 0 H112 V32 H0 Z"
                   fill="currentColor"
                 />
               </svg>
-              <div className="flex-1 -ml-[1px] bg-white dark:bg-[#18181C] rounded-tr-[30px]" />
+              <div className="flex-1 -ml-[1px] bg-[#F7F7F1] dark:bg-[#141618] rounded-tr-[30px]" />
             </div>
 
             <div
-              className={`-mt-[1px] bg-white dark:bg-[#18181C] flex flex-col min-h-0 overflow-hidden ${
+              className={`-mt-[1px] bg-[#F7F7F1] dark:bg-[#141618] flex flex-col min-h-0 overflow-hidden ${
                 variant === 'sheet'
                   ? 'rounded-b-none md:rounded-b-[30px] pb-[env(safe-area-inset-bottom,0px)] md:pb-0'
                   : 'rounded-b-[30px]'
               }`}
             >
-              <div className="px-5 pt-1 pb-3 text-center border-b border-black/[0.05] dark:border-white/[0.08]">
+              <div className="px-5 pt-1 pb-3 text-center border-b border-[#C9D0D6]/50 dark:border-[#C9D0D6]/15">
                 <h1
                   id={titleId}
-                  className="text-base font-extrabold tracking-tight text-[#111113] dark:text-white"
+                  className="text-base font-extrabold tracking-tight text-[#0A0A0A] dark:text-[#F7F7F1]"
                 >
                   {title}
                 </h1>
