@@ -48,6 +48,7 @@ interface CartPanelProps {
   cashReceived: string;
   customerName: string;
   customerPhone: string;
+  orderNote: string;
   settings: StoreSettings;
   submitting: boolean;
   onUpdateQty: (productId: string, unitMode: 'base' | 'pack', nextQty: number) => void;
@@ -63,6 +64,7 @@ interface CartPanelProps {
   onSelectCustomerChip: (customer: Customer) => void;
   onChangeCustomerName: (val: string) => void;
   onChangeCustomerPhone: (val: string) => void;
+  onChangeOrderNote: (val: string) => void;
   onSubmitPayment: () => void;
   onNotify: (msg: string) => void;
 }
@@ -78,6 +80,7 @@ export function CartPanel({
   cashReceived,
   customerName,
   customerPhone,
+  orderNote,
   settings,
   submitting,
   onUpdateQty,
@@ -93,6 +96,7 @@ export function CartPanel({
   onSelectCustomerChip,
   onChangeCustomerName,
   onChangeCustomerPhone,
+  onChangeOrderNote,
   onSubmitPayment,
   onNotify,
 }: CartPanelProps) {
@@ -105,8 +109,14 @@ export function CartPanel({
   );
 
   const saleItems = useMemo(
-    () => buildSaleItems(cart, productMap, priceMode),
-    [cart, productMap, priceMode]
+    () =>
+      buildSaleItems(
+        cart,
+        productMap,
+        priceMode,
+        settings.features.wholesale
+      ),
+    [cart, productMap, priceMode, settings.features.wholesale]
   );
 
   const summary = useMemo(
@@ -158,8 +168,10 @@ export function CartPanel({
             Keranjang Belanja
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {formatNumber(summary.itemCount)} item • Mode{' '}
-            {priceMode === 'wholesale' ? 'Grosir' : 'Eceran'}
+            {formatNumber(summary.itemCount)} item
+            {settings.features.wholesale
+              ? ` • Mode ${priceMode === 'wholesale' ? 'Grosir' : 'Eceran'}`
+              : ''}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -235,9 +247,13 @@ export function CartPanel({
               product,
               line.unitMode,
               line.qty,
-              priceMode
+              priceMode,
+              settings.features.wholesale
             );
-            const hasPack = product.packSize > 1 && product.packPrice > 0;
+            const hasPack =
+              settings.features.wholesale &&
+              product.packSize > 1 &&
+              product.packPrice > 0;
             const key = `${line.productId}-${line.unitMode}`;
             const isDeleting = deletingKeys.includes(key);
 
@@ -415,8 +431,69 @@ export function CartPanel({
             </div>
           </div>
 
-          {/* 4 Payment Methods */}
-          <div className="grid grid-cols-4 gap-1.5">
+          {/* Order Note / Table No (F&B / Custom) */}
+          {settings.features.orderNote ? (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="cart-order-note"
+                className="block text-xs font-bold text-slate-600 dark:text-slate-300"
+              >
+                No. Meja / Catatan Pesanan
+              </label>
+              <input
+                id="cart-order-note"
+                type="text"
+                className="w-full min-h-[38px] px-2.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-xs"
+                placeholder="Mis: Meja 4, Ice, Less Sugar..."
+                value={orderNote}
+                onChange={(e) => onChangeOrderNote(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {(['Ice', 'Hot', 'Less Sugar', 'Take Away'] as const).map(
+                  (chip) => {
+                    const active = orderNote
+                      .toLowerCase()
+                      .includes(chip.toLowerCase());
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        className={`min-h-[28px] px-2 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                          active
+                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                            : 'bg-white dark:bg-[#161F25] border-slate-900/10 dark:border-white/10'
+                        }`}
+                        onClick={() => {
+                          const parts = orderNote
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+                          const idx = parts.findIndex(
+                            (p) => p.toLowerCase() === chip.toLowerCase()
+                          );
+                          if (idx >= 0) {
+                            parts.splice(idx, 1);
+                          } else {
+                            parts.push(chip);
+                          }
+                          onChangeOrderNote(parts.join(', '));
+                        }}
+                      >
+                        {chip}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Payment Methods */}
+          <div
+            className={`grid gap-1.5 ${
+              settings.features.kasbon ? 'grid-cols-4' : 'grid-cols-3'
+            }`}
+          >
             {(
               [
                 ['cash', 'Tunai', Banknote],
@@ -424,7 +501,9 @@ export function CartPanel({
                 ['transfer', 'Transfer', CreditCard],
                 ['kasbon', 'Kasbon', BookOpenCheck],
               ] as const
-            ).map(([key, label, Icon]) => (
+            )
+              .filter(([key]) => key !== 'kasbon' || settings.features.kasbon)
+              .map(([key, label, Icon]) => (
               <button
                 key={key}
                 type="button"

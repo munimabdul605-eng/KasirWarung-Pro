@@ -1,7 +1,82 @@
 import { generateDeviceId } from '../core/pos.ts';
-import type { Customer, KasbonEntry, Product, StoreSettings } from '../types.ts';
+import {
+  PRODUCT_CATEGORIES,
+  type BusinessFeatures,
+  type BusinessType,
+  type Customer,
+  type KasbonEntry,
+  type PriceMode,
+  type Product,
+  type StoreSettings,
+} from '../types.ts';
 
 const NOW = new Date().toISOString();
+
+export const BUSINESS_PRESETS: Record<
+  BusinessType,
+  {
+    label: string;
+    description: string;
+    categories: string[];
+    features: BusinessFeatures;
+    defaultPriceMode: PriceMode;
+  }
+> = {
+  warung: {
+    label: 'Warung Sembako',
+    description: 'Eceran + grosir, satuan dus/renteng, barcode & buku kasbon.',
+    categories: [...PRODUCT_CATEGORIES],
+    features: { wholesale: true, kasbon: true, barcode: true, orderNote: false },
+    defaultPriceMode: 'retail',
+  },
+  toko: {
+    label: 'Toko Retail',
+    description: 'Fokus scan barcode & stok SKU cepat tanpa mode grosir.',
+    categories: [
+      'Makanan',
+      'Minuman',
+      'Kebutuhan Harian',
+      'Rokok & Lainnya',
+      'ATK & Aksesoris',
+    ],
+    features: { wholesale: false, kasbon: false, barcode: true, orderNote: false },
+    defaultPriceMode: 'retail',
+  },
+  grosir: {
+    label: 'Grosir / Agen',
+    description: 'Harga grosir & satuan pack aktif sejak awal + buku kasbon.',
+    categories: [
+      'Sembako',
+      'Minuman Dus',
+      'Mie & Instan',
+      'Snack & Susu',
+      'Sabun & RT',
+      'Rokok & Lain',
+    ],
+    features: { wholesale: true, kasbon: true, barcode: true, orderNote: false },
+    defaultPriceMode: 'wholesale',
+  },
+  coffee: {
+    label: 'Coffee Shop / F&B',
+    description: 'Kategori kopi/makanan + No. Meja & catatan (Ice/Hot/Less Sugar).',
+    categories: [
+      'Kopi',
+      'Non-Kopi',
+      'Makanan',
+      'Snack & Pastry',
+      'Add-On / Topping',
+    ],
+    features: { wholesale: false, kasbon: false, barcode: false, orderNote: true },
+    defaultPriceMode: 'retail',
+  },
+  custom: {
+    label: 'Lainnya (Custom)',
+    description: 'Semua modul aktif, atur kategori & fitur sendiri.',
+    categories: ['Utama', 'Minuman', 'Produk Lain'],
+    features: { wholesale: true, kasbon: true, barcode: true, orderNote: true },
+    defaultPriceMode: 'retail',
+  },
+};
 
 export function createDefaultSettings(): StoreSettings {
   return {
@@ -14,6 +89,9 @@ export function createDefaultSettings(): StoreSettings {
     printerWidth: 58,
     deviceId: generateDeviceId(),
     soundEnabled: true,
+    businessType: 'warung',
+    categories: [...BUSINESS_PRESETS.warung.categories],
+    features: { ...BUSINESS_PRESETS.warung.features },
   };
 }
 
@@ -35,7 +113,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 120000,
     stock: 160,
     minStock: 20,
-    imageUrl: './assets/products/indomie.jpg',
+    imageUrl: './assets/products/indomie.png',
     isFavorite: true,
     updatedAt: NOW,
   },
@@ -54,7 +132,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 66000,
     stock: 96,
     minStock: 24,
-    imageUrl: './assets/products/aqua.jpg',
+    imageUrl: './assets/products/aqua.png',
     isFavorite: true,
     updatedAt: NOW,
   },
@@ -73,7 +151,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 80000,
     stock: 72,
     minStock: 12,
-    imageUrl: './assets/products/teh-pucuk.jpg',
+    imageUrl: './assets/products/teh-pucuk.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -92,7 +170,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 192000,
     stock: 48,
     minStock: 10,
-    imageUrl: './assets/products/minyak-goreng.jpg',
+    imageUrl: './assets/products/minyak-goreng.png',
     isFavorite: true,
     updatedAt: NOW,
   },
@@ -111,7 +189,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 825000,
     stock: 60,
     minStock: 10,
-    imageUrl: './assets/products/gula-pasir.jpg',
+    imageUrl: './assets/products/gula-pasir.png',
     isFavorite: true,
     updatedAt: NOW,
   },
@@ -130,7 +208,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 350000,
     stock: 125,
     minStock: 20,
-    imageUrl: './assets/products/beras.jpg',
+    imageUrl: './assets/products/beras.png',
     isFavorite: true,
     updatedAt: NOW,
   },
@@ -149,7 +227,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 410000,
     stock: 22,
     minStock: 10,
-    imageUrl: './assets/products/telur.jpg',
+    imageUrl: './assets/products/telur.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -168,7 +246,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 17000,
     stock: 110,
     minStock: 20,
-    imageUrl: './assets/products/kopi.jpg',
+    imageUrl: './assets/products/kopi.png',
     isFavorite: true,
     updatedAt: NOW,
   },
@@ -187,7 +265,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 276000,
     stock: 30,
     minStock: 10,
-    imageUrl: './assets/products/snack.jpg',
+    imageUrl: './assets/products/snack.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -206,7 +284,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 144000,
     stock: 48,
     minStock: 12,
-    imageUrl: './assets/products/susu-uht.jpg',
+    imageUrl: './assets/products/susu-uht.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -225,7 +303,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 46500,
     stock: 42,
     minStock: 10,
-    imageUrl: './assets/products/sabun.jpg',
+    imageUrl: './assets/products/sabun.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -244,7 +322,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 234000,
     stock: 18,
     minStock: 10,
-    imageUrl: './assets/products/deterjen.jpg',
+    imageUrl: './assets/products/deterjen.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -263,7 +341,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 274000,
     stock: 8,
     minStock: 10,
-    imageUrl: './assets/products/kecap.jpg',
+    imageUrl: './assets/products/kecap.png',
     isFavorite: false,
     updatedAt: NOW,
   },
@@ -282,7 +360,7 @@ export const SEED_PRODUCTS: Product[] = [
     packPrice: 100000,
     stock: 9,
     minStock: 10,
-    imageUrl: './assets/products/gas-lpg.jpg',
+    imageUrl: './assets/products/gas-lpg.png',
     isFavorite: true,
     updatedAt: NOW,
   },

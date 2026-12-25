@@ -23,6 +23,7 @@ import type {
   Product,
   ReportRange,
   SaleTransaction,
+  StoreSettings,
 } from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
 
@@ -39,6 +40,7 @@ interface ReportsViewProps {
   transactions: SaleTransaction[];
   products: Product[];
   customers: Customer[];
+  settings: StoreSettings;
   theme: ResolvedTheme;
   onVoidTransaction: (txId: string) => Promise<void>;
   onOpenReceipt: (tx: SaleTransaction) => void;
@@ -61,6 +63,7 @@ export function ReportsView({
   transactions,
   products,
   customers,
+  settings,
   theme,
   onVoidTransaction,
   onOpenReceipt,
@@ -71,8 +74,16 @@ export function ReportsView({
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const stats = useMemo(
-    () => computeReportStats(transactions, products, customers, range),
-    [transactions, products, customers, range]
+    () =>
+      computeReportStats(
+        transactions,
+        products,
+        customers,
+        range,
+        new Date(),
+        settings.categories
+      ),
+    [transactions, products, customers, range, settings.categories]
   );
 
   useEffect(() => {

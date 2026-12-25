@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Camera,
   Edit3,
+  Eraser,
   Globe,
   ImagePlus,
   Package,
@@ -13,7 +14,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { bindAccessibleValidation } from '../core/formValidation.ts';
-import { compressImageFile } from '../core/imageCompress.ts';
+import {
+  compressImageFile,
+  removeLightBackgroundToPng,
+} from '../core/imageCompress.ts';
 import {
   formatNumber,
   formatRupiah,
@@ -22,11 +26,7 @@ import {
   roundMoney,
   roundStock,
 } from '../core/pos.ts';
-import {
-  PRODUCT_CATEGORIES,
-  type Product,
-  type ProductCategory,
-} from '../types.ts';
+import type { Product, ProductCategory, StoreSettings } from '../types.ts';
 import { BarcodeScannerDialog } from './BarcodeScannerDialog.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
@@ -82,7 +82,7 @@ async function fetchOfficialProductByBarcode(
 
 interface ProductsViewProps {
   products: Product[];
-  soundEnabled: boolean;
+  settings: StoreSettings;
   prefillBarcode: string;
   onClearPrefillBarcode: () => void;
   onSaveProduct: (product: Product) => Promise<void>;
@@ -110,12 +110,15 @@ interface ProductFormState {
   isFavorite: boolean;
 }
 
-function emptyProductForm(barcode = ''): ProductFormState {
+function emptyProductForm(
+  barcode = '',
+  defaultCategory: ProductCategory = 'Sembako'
+): ProductFormState {
   return {
     id: '',
     barcode,
     name: '',
-    category: 'Sembako',
+    category: defaultCategory,
     unit: 'pcs',
     packUnitName: 'Dus',
     packSize: '12',
@@ -126,7 +129,7 @@ function emptyProductForm(barcode = ''): ProductFormState {
     packPrice: '',
     stock: '0',
     minStock: '10',
-    imageUrl: './assets/products/beras.jpg',
+    imageUrl: './assets/products/beras.png',
     isFavorite: false,
   };
 }
@@ -154,7 +157,7 @@ function productToForm(p: Product): ProductFormState {
 
 export function ProductsView({
   products,
-  soundEnabled,
+  settings,
   prefillBarcode,
   onClearPrefillBarcode,
   onSaveProduct,
@@ -166,9 +169,12 @@ export function ProductsView({
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState<ProductFormState>(() => emptyProductForm());
+  const [form, setForm] = useState<ProductFormState>(() =>
+    emptyProductForm('', settings.categories[0] || 'Sembako')
+  );
   const [scannerOpen, setScannerOpen] = useState(false);
   const [checkingBarcode, setCheckingBarcode] = useState(false);
+  const [removingBg, setRemovingBg] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{
     current: number;
     total: number;
@@ -252,11 +258,16 @@ export function ProductsView({
   useEffect(() => {
     if (!prefillBarcode) return;
     const code = prefillBarcode;
-    setForm(emptyProductForm(code));
+    setForm(emptyProductForm(code, settings.categories[0] || 'Sembako'));
     setFormOpen(true);
     onClearPrefillBarcode();
     void handleLookupBarcode(code, '');
-  }, [prefillBarcode, onClearPrefillBarcode, handleLookupBarcode]);
+  }, [
+    prefillBarcode,
+    onClearPrefillBarcode,
+    handleLookupBarcode,
+    settings.categories,
+  ]);
 
   useEffect(() => {
     if (!formOpen) {
@@ -293,6 +304,23 @@ export function ProductsView({
     }
   };
 
+  const handleRemoveBg = async () => {
+    if (!form.imageUrl) return;
+    setRemovingBg(true);
+    try {
+      const transparentPng = await removeLightBackgroundToPng(
+        form.imageUrl,
+        260
+      );
+      setForm((f) => ({ ...f, imageUrl: transparentPng }));
+      onNotify('Background foto dihapus menjadi PNG transparan.');
+    } catch {
+      onNotify('Gagal menghapus background gambar ini.');
+    } finally {
+      setRemovingBg(false);
+    }
+  };
+
   const handleSubmitForm = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!e.currentTarget.checkValidity()) {
@@ -315,7 +343,7 @@ export function ProductsView({
       packPrice: Math.max(0, roundMoney(Number(form.packPrice) || 0)),
       stock: roundStock(Number(form.stock) || 0),
       minStock: Math.max(0, roundStock(Number(form.minStock) || 10)),
-      imageUrl: form.imageUrl || './assets/products/beras.jpg',
+      imageUrl: form.imageUrl || './assets/products/beras.png',
       isFavorite: form.isFavorite,
       updatedAt: new Date().toISOString(),
     };
@@ -384,25 +412,27 @@ export function ProductsView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={Boolean(syncProgress)}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
-            onClick={() => void handleSyncOfficialPhotos()}
-          >
-            <RefreshCw
-              size={15}
-              className={syncProgress ? 'animate-spin' : ''}
-            />
-            {syncProgress
-              ? `Sinkron ${syncProgress.current}/${syncProgress.total}...`
-              : 'Sinkron Foto Resmi'}
-          </button>
+          {settings.features.barcode ? (
+            <button
+              type="button"
+              disabled={Boolean(syncProgress)}
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#161F25] text-xs font-bold cursor-pointer disabled:opacity-60 tabular-nums"
+              onClick={() => void handleSyncOfficialPhotos()}
+            >
+              <RefreshCw
+                size={15}
+                className={syncProgress ? 'animate-spin' : ''}
+              />
+              {syncProgress
+                ? `Sinkron ${syncProgress.current}/${syncProgress.total}...`
+                : 'Sinkron Foto Resmi'}
+            </button>
+          ) : null}
           <button
             type="button"
             className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0B5D57] text-white text-sm font-bold cursor-pointer"
             onClick={() => {
-              setForm(emptyProductForm());
+              setForm(emptyProductForm('', settings.categories[0] || 'Sembako'));
               setFormOpen(true);
             }}
           >
@@ -490,29 +520,39 @@ export function ProductsView({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-900/10 dark:border-white/10 text-xs tabular-nums">
+                <div
+                  className={`grid gap-2 pt-2 border-t border-slate-900/10 dark:border-white/10 text-xs tabular-nums ${
+                    settings.features.wholesale ? 'grid-cols-4' : 'grid-cols-2'
+                  }`}
+                >
                   <div>
                     <span className="block text-[10px] text-slate-400">Modal</span>
                     <span className="font-semibold">{formatRupiah(p.costPrice)}</span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-slate-400">Ecer</span>
+                    <span className="block text-[10px] text-slate-400">
+                      {settings.features.wholesale ? 'Ecer' : 'Harga Jual'}
+                    </span>
                     <strong className="text-[#0F766E] dark:text-teal-300">
                       {formatRupiah(p.retailPrice)}
                     </strong>
                   </div>
-                  <div>
-                    <span className="block text-[10px] text-slate-400">
-                      Grosir (&ge;{p.wholesaleMin})
-                    </span>
-                    <span className="font-bold">{formatRupiah(p.wholesalePrice)}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] text-slate-400">
-                      {p.packUnitName} ({p.packSize})
-                    </span>
-                    <span className="font-bold">{formatRupiah(p.packPrice)}</span>
-                  </div>
+                  {settings.features.wholesale ? (
+                    <>
+                      <div>
+                        <span className="block text-[10px] text-slate-400">
+                          Grosir (&ge;{p.wholesaleMin})
+                        </span>
+                        <span className="font-bold">{formatRupiah(p.wholesalePrice)}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-slate-400">
+                          {p.packUnitName} ({p.packSize})
+                        </span>
+                        <span className="font-bold">{formatRupiah(p.packPrice)}</span>
+                      </div>
+                    </>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -582,11 +622,19 @@ export function ProductsView({
                   className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer"
                   onClick={() => photoInputRef.current?.click()}
                 >
-                  <ImagePlus size={15} /> Unggah Foto (Kompres 260px)
+                  <ImagePlus size={15} /> Unggah Foto
+                </button>
+                <button
+                  type="button"
+                  disabled={removingBg}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-teal-600/30 bg-[#E6F6F4]/60 dark:bg-teal-500/15 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  onClick={() => void handleRemoveBg()}
+                >
+                  <Eraser size={15} /> {removingBg ? 'Memproses...' : 'Hapus BG (PNG)'}
                 </button>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Otomatis dikompresi agar hemat penyimpanan HP.
+                Kompres otomatis 260px; Hapus BG cocok untuk latar polos/terang.
               </p>
               <input
                 ref={cameraPhotoInputRef}
@@ -606,36 +654,38 @@ export function ProductsView({
             </div>
           </div>
 
-          <div>
-            <label htmlFor="prod-barcode" className="block text-xs font-bold mb-1">
-              Barcode (opsional)
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <input
-                id="prod-barcode"
-                type="text"
-                className="flex-1 min-w-[160px] min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
-                placeholder="899..."
-                value={form.barcode}
-                onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
-              />
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
-                onClick={() => setScannerOpen(true)}
-              >
-                <Camera size={15} /> Scan
-              </button>
-              <button
-                type="button"
-                disabled={checkingBarcode}
-                className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer disabled:opacity-50"
-                onClick={() => void handleLookupBarcode()}
-              >
-                <Globe size={15} /> {checkingBarcode ? 'Mencari...' : 'Cek Barcode'}
-              </button>
+          {settings.features.barcode ? (
+            <div>
+              <label htmlFor="prod-barcode" className="block text-xs font-bold mb-1">
+                Barcode (opsional)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id="prod-barcode"
+                  type="text"
+                  className="flex-1 min-w-[160px] min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  placeholder="899..."
+                  value={form.barcode}
+                  onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
+                />
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                  onClick={() => setScannerOpen(true)}
+                >
+                  <Camera size={15} /> Scan
+                </button>
+                <button
+                  type="button"
+                  disabled={checkingBarcode}
+                  className="inline-flex items-center gap-1 min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  onClick={() => void handleLookupBarcode()}
+                >
+                  <Globe size={15} /> {checkingBarcode ? 'Mencari...' : 'Cek Barcode'}
+                </button>
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -673,11 +723,13 @@ export function ProductsView({
                   }))
                 }
               >
-                {PRODUCT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
+                {Array.from(new Set([...settings.categories, form.category]))
+                  .filter(Boolean)
+                  .map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
               </select>
             </div>
           </div>
@@ -759,81 +811,83 @@ export function ProductsView({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            <div>
-              <label htmlFor="prod-ws-price" className="block text-xs font-bold mb-1">
-                Harga Grosir
-              </label>
-              <input
-                id="prod-ws-price"
-                type="number"
-                min="0"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
-                value={form.wholesalePrice}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, wholesalePrice: e.target.value }))
-                }
-              />
+          {settings.features.wholesale ? (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <div>
+                <label htmlFor="prod-ws-price" className="block text-xs font-bold mb-1">
+                  Harga Grosir
+                </label>
+                <input
+                  id="prod-ws-price"
+                  type="number"
+                  min="0"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  value={form.wholesalePrice}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, wholesalePrice: e.target.value }))
+                  }
+                />
+              </div>
+              <div>
+                <label htmlFor="prod-ws-min" className="block text-xs font-bold mb-1">
+                  Min. Grosir
+                </label>
+                <input
+                  id="prod-ws-min"
+                  type="number"
+                  min="1"
+                  step="any"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  value={form.wholesaleMin}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, wholesaleMin: e.target.value }))
+                  }
+                />
+              </div>
+              <div>
+                <label htmlFor="prod-pack-name" className="block text-xs font-bold mb-1">
+                  Satuan Pack
+                </label>
+                <input
+                  id="prod-pack-name"
+                  type="text"
+                  placeholder="Dus / Renteng"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
+                  value={form.packUnitName}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, packUnitName: e.target.value }))
+                  }
+                />
+              </div>
+              <div>
+                <label htmlFor="prod-pack-size" className="block text-xs font-bold mb-1">
+                  Isi per Pack
+                </label>
+                <input
+                  id="prod-pack-size"
+                  type="number"
+                  min="1"
+                  step="any"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  value={form.packSize}
+                  onChange={(e) => setForm((f) => ({ ...f, packSize: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label htmlFor="prod-pack-price" className="block text-xs font-bold mb-1">
+                  Harga Pack
+                </label>
+                <input
+                  id="prod-pack-price"
+                  type="number"
+                  min="0"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
+                  value={form.packPrice}
+                  onChange={(e) => setForm((f) => ({ ...f, packPrice: e.target.value }))}
+                />
+              </div>
             </div>
-            <div>
-              <label htmlFor="prod-ws-min" className="block text-xs font-bold mb-1">
-                Min. Grosir
-              </label>
-              <input
-                id="prod-ws-min"
-                type="number"
-                min="1"
-                step="any"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
-                value={form.wholesaleMin}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, wholesaleMin: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <label htmlFor="prod-pack-name" className="block text-xs font-bold mb-1">
-                Satuan Pack
-              </label>
-              <input
-                id="prod-pack-name"
-                type="text"
-                placeholder="Dus / Renteng"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm"
-                value={form.packUnitName}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, packUnitName: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <label htmlFor="prod-pack-size" className="block text-xs font-bold mb-1">
-                Isi per Pack
-              </label>
-              <input
-                id="prod-pack-size"
-                type="number"
-                min="1"
-                step="any"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
-                value={form.packSize}
-                onChange={(e) => setForm((f) => ({ ...f, packSize: e.target.value }))}
-              />
-            </div>
-            <div>
-              <label htmlFor="prod-pack-price" className="block text-xs font-bold mb-1">
-                Harga Pack
-              </label>
-              <input
-                id="prod-pack-price"
-                type="number"
-                min="0"
-                className="w-full min-h-[42px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-sm tabular-nums"
-                value={form.packPrice}
-                onChange={(e) => setForm((f) => ({ ...f, packPrice: e.target.value }))}
-              />
-            </div>
-          </div>
+          ) : null}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
@@ -856,7 +910,7 @@ export function ProductsView({
 
       <BarcodeScannerDialog
         open={scannerOpen}
-        soundEnabled={soundEnabled}
+        soundEnabled={settings.soundEnabled}
         onClose={() => setScannerOpen(false)}
         onDetected={(code) => {
           setForm((f) => ({ ...f, barcode: code }));

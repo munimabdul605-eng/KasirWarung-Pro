@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  stripBackgroundRgba,
+  trimTransparentRgba,
+} from '../src/core/imageCompress.ts';
+import {
   buildEscPosBytes,
   buildSaleItems,
   buildTransactionsCsv,
@@ -361,4 +365,125 @@ test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: strips PT prefixes,
     imageUrl:
       'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.200.jpg',
   });
+});
+
+test('stripBackgroundRgba & trimTransparentRgba: strips outer bg, keeps enclosed white, trims bounds, guards all-white', () => {
+  // 8x8 white canvas with a 4x4 dark-teal ring (2..5) enclosing a 2x2 white interior (3..4)
+  const w = 8;
+  const h = 8;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const onRing =
+        x >= 2 &&
+        x <= 5 &&
+        y >= 2 &&
+        y <= 5 &&
+        (x === 2 || x === 5 || y === 2 || y === 5);
+      rgba[idx] = onRing ? 15 : 255;
+      rgba[idx + 1] = onRing ? 118 : 255;
+      rgba[idx + 2] = onRing ? 110 : 255;
+      rgba[idx + 3] = 255;
+    }
+  }
+
+  const stripped = stripBackgroundRgba(rgba, w, h, 42);
+  // Outer corner (0,0) becomes transparent
+  assert.equal(stripped[3], 0);
+  // Enclosed interior (3,3) remains opaque white
+  assert.equal(stripped[(3 * w + 3) * 4 + 3], 255);
+  // Ring pixel (2,2) stays opaque
+  assert.equal(stripped[(2 * w + 2) * 4 + 3], 255);
+
+  const trimmed = trimTransparentRgba(stripped, w, h, 1);
+  assert.equal(trimmed.width, 6);
+  assert.equal(trimmed.height, 6);
+
+  // All-white guard: must not wipe out an all-white image
+  const allWhite = new Uint8ClampedArray(4 * 4 * 4).fill(255);
+  const guarded = stripBackgroundRgba(allWhite, 4, 4, 42);
+  assert.equal(guarded[3], 255);
+});
+
+test('buildSaleItems with allowWholesale = false keeps retail price even at wholesaleMin qty', () => {
+  const indomie = getProduct('prod-indomie-goreng');
+  const map = new Map([[indomie.id, indomie]]);
+  const items = buildSaleItems(
+    [{ productId: indomie.id, unitMode: 'base', qty: 10 }],
+    map,
+    'wholesale',
+    false
+  );
+  assert.equal(items.length, 1);
+  assert.equal(items[0].unitPrice, indomie.retailPrice);
+  assert.equal(items[0].isWholesaleActive, false);
+  assert.equal(items[0].savings, 0);
+});
+
+test('computeReportStats: aggregates custom Coffee Shop categories', () => {
+  const now = new Date('2026-12-25T12:00:00+07:00');
+  const latte: Product = {
+    ...getProduct('prod-kopi-kapal-api'),
+    id: 'prod-latte',
+    name: 'Kopi Susu Gula Aren',
+    category: 'Kopi',
+    costPrice: 8000,
+    retailPrice: 18000,
+    wholesalePrice: 18000,
+    packPrice: 0,
+    packSize: 1,
+  };
+  const croissant: Product = {
+    ...latte,
+    id: 'prod-croissant',
+    name: 'Butter Croissant',
+    category: 'Pastry',
+    costPrice: 12000,
+    retailPrice: 24000,
+  };
+  const productMap = new Map([
+    [latte.id, latte],
+    [croissant.id, croissant],
+  ]);
+  const items = buildSaleItems(
+    [
+      { productId: latte.id, unitMode: 'base', qty: 2 },
+      { productId: croissant.id, unitMode: 'base', qty: 1 },
+    ],
+    productMap,
+    'retail',
+    false
+  );
+  const tx: SaleTransaction = {
+    id: 'tx-coffee-1',
+    receiptNo: 'KW-20261225-0001',
+    createdAt: now.toISOString(),
+    items,
+    subtotal: 60000,
+    wholesaleSavings: 0,
+    discount: 0,
+    total: 60000,
+    totalProfit: 32000,
+    paymentMethod: 'qris',
+    cashReceived: 60000,
+    changeAmount: 0,
+    note: 'Meja 3, Less Sugar',
+  };
+
+  const stats = computeReportStats(
+    [tx],
+    [latte, croissant],
+    [],
+    'today',
+    now,
+    ['Kopi', 'Non-Kopi', 'Pastry']
+  );
+  assert.deepEqual(
+    stats.byCategory.map((c) => c.category),
+    ['Kopi', 'Non-Kopi', 'Pastry']
+  );
+  assert.equal(stats.byCategory[0].revenue, 36000);
+  assert.equal(stats.byCategory[1].revenue, 0);
+  assert.equal(stats.byCategory[2].revenue, 24000);
 });

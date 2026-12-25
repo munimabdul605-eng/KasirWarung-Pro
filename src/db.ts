@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import {
+  BUSINESS_PRESETS,
   createDefaultSettings,
   SEED_CUSTOMERS,
   SEED_KASBON_ENTRIES,
@@ -8,6 +9,7 @@ import {
 import { restoreStockForVoid, roundMoney, roundStock } from './core/pos.ts';
 import type {
   BackupPayload,
+  BusinessType,
   Customer,
   HeldCart,
   KasbonEntry,
@@ -71,10 +73,43 @@ const LEGACY_SEED_BARCODES: Record<string, string> = {
   '8999999036010': '8999999100506',
 };
 
+function normalizeSettings(raw?: Partial<StoreSettings>): StoreSettings {
+  const defaults = createDefaultSettings();
+  const businessType: BusinessType =
+    raw?.businessType && raw.businessType in BUSINESS_PRESETS
+      ? raw.businessType
+      : defaults.businessType;
+  const preset = BUSINESS_PRESETS[businessType];
+  const cleanCats = Array.isArray(raw?.categories)
+    ? raw.categories.map((c) => String(c).trim()).filter(Boolean)
+    : [];
+  const categories = cleanCats.length > 0 ? cleanCats : [...preset.categories];
+  const rawFeat = raw?.features;
+  return {
+    storeName: raw?.storeName ?? defaults.storeName,
+    storeAddress: raw?.storeAddress ?? defaults.storeAddress,
+    storePhone: raw?.storePhone ?? defaults.storePhone,
+    bankInfo: raw?.bankInfo ?? defaults.bankInfo,
+    receiptFooter: raw?.receiptFooter ?? defaults.receiptFooter,
+    qrisImageUrl: raw?.qrisImageUrl ?? '',
+    printerWidth: raw?.printerWidth === 80 ? 80 : 58,
+    deviceId: raw?.deviceId || defaults.deviceId,
+    soundEnabled: raw?.soundEnabled ?? true,
+    businessType,
+    categories,
+    features: {
+      wholesale: rawFeat?.wholesale ?? preset.features.wholesale,
+      kasbon: rawFeat?.kasbon ?? preset.features.kasbon,
+      barcode: rawFeat?.barcode ?? preset.features.barcode,
+      orderNote: rawFeat?.orderNote ?? preset.features.orderNote,
+    },
+  };
+}
+
 function migrateLegacyProduct(p: Product): Product | null {
   const nextUrl = p.imageUrl.replace(
-    /^(\.\/assets\/products\/[a-z0-9-]+)\.png$/i,
-    '$1.jpg'
+    /^(\.\/assets\/products\/[a-z0-9-]+)\.(?:png|jpg)$/i,
+    '$1.png'
   );
   const nextBarcode = LEGACY_SEED_BARCODES[p.barcode] ?? p.barcode;
   if (nextUrl === p.imageUrl && nextBarcode === p.barcode) {
@@ -88,7 +123,8 @@ function readFallback(): AppDatabaseSnapshot {
     const raw = localStorage.getItem(FALLBACK_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppDatabaseSnapshot;
-      let changed = false;
+      let changed = !parsed.settings?.businessType || !parsed.settings?.features;
+      parsed.settings = normalizeSettings(parsed.settings);
       parsed.products = parsed.products.map((p) => {
         const migrated = migrateLegacyProduct(p);
         if (!migrated) return p;
@@ -159,19 +195,7 @@ async function readDexieSnapshot(db: KasirWarungDB): Promise<AppDatabaseSnapshot
       db.settings.get('main'),
     ]);
 
-  const settings: StoreSettings = settingsRec
-    ? {
-        storeName: settingsRec.storeName,
-        storeAddress: settingsRec.storeAddress,
-        storePhone: settingsRec.storePhone,
-        bankInfo: settingsRec.bankInfo ?? '',
-        receiptFooter: settingsRec.receiptFooter,
-        qrisImageUrl: settingsRec.qrisImageUrl ?? '',
-        printerWidth: settingsRec.printerWidth === 80 ? 80 : 58,
-        deviceId: settingsRec.deviceId || createDefaultSettings().deviceId,
-        soundEnabled: settingsRec.soundEnabled ?? true,
-      }
-    : createDefaultSettings();
+  const settings = normalizeSettings(settingsRec);
 
   return sortSnapshot({
     products,
@@ -484,6 +508,7 @@ export async function exportBackupData(): Promise<BackupPayload> {
 }
 
 export async function restoreBackupData(payload: BackupPayload): Promise<void> {
+  const normalizedSettings = normalizeSettings(payload.settings);
   if (useLocalStorageFallback) {
     writeFallback({
       products: payload.products,
@@ -491,7 +516,7 @@ export async function restoreBackupData(payload: BackupPayload): Promise<void> {
       customers: payload.customers,
       kasbonEntries: payload.kasbonEntries,
       heldCarts: payload.heldCarts,
-      settings: payload.settings,
+      settings: normalizedSettings,
     });
     return;
   }
@@ -521,7 +546,7 @@ export async function restoreBackupData(payload: BackupPayload): Promise<void> {
       await db.customers.bulkPut(payload.customers);
       await db.kasbonEntries.bulkPut(payload.kasbonEntries);
       await db.heldCarts.bulkPut(payload.heldCarts);
-      await db.settings.put({ id: 'main', ...payload.settings });
+      await db.settings.put({ id: 'main', ...normalizedSettings });
     }
   );
 }

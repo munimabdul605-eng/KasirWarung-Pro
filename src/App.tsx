@@ -26,7 +26,7 @@ import {
   toggleTheme,
   type ResolvedTheme,
 } from './core/theme.ts';
-import { DEFAULT_SETTINGS } from './data/seed.ts';
+import { BUSINESS_PRESETS, DEFAULT_SETTINGS } from './data/seed.ts';
 import {
   adjustProductStock,
   commitSale,
@@ -135,6 +135,22 @@ export function App() {
     void reloadAll();
   }, [reloadAll]);
 
+  useEffect(() => {
+    if (tab === 'kasbon' && !settings.features.kasbon) {
+      setTab('kasir');
+    }
+  }, [tab, settings.features.kasbon]);
+
+  useEffect(() => {
+    if (!settings.features.wholesale && priceMode !== 'retail') {
+      setPriceMode('retail');
+    }
+  }, [settings.features.wholesale, priceMode]);
+
+  const visibleNavTabs = NAV_TABS.filter(
+    (t) => t.id !== 'kasbon' || settings.features.kasbon
+  );
+
   const handleGlobalBarcodeDetected = useCallback(
     (code: string): boolean => {
       const clean = code.trim().toLowerCase();
@@ -231,17 +247,17 @@ export function App() {
                 {settings.storeName}
               </strong>
               <span className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400">
-                KasirWarung Pro • Offline Ready
+                {BUSINESS_PRESETS[settings.businessType].label} • Offline Ready
               </span>
             </div>
           </div>
 
-          {/* Desktop 5-Tab Nav */}
+          {/* Desktop Nav */}
           <nav
             aria-label="Navigasi Utama"
             className="hidden md:flex items-center gap-1"
           >
-            {NAV_TABS.map(({ id, label, icon: Icon }) => {
+            {visibleNavTabs.map(({ id, label, icon: Icon }) => {
               const active = tab === id;
               return (
                 <button
@@ -327,7 +343,7 @@ export function App() {
         {tab === 'produk' ? (
           <ProductsView
             products={products}
-            soundEnabled={settings.soundEnabled}
+            settings={settings}
             prefillBarcode={prefillBarcode}
             onClearPrefillBarcode={() => setPrefillBarcode('')}
             onSaveProduct={async (product) => {
@@ -368,6 +384,7 @@ export function App() {
             transactions={transactions}
             products={products}
             customers={customers}
+            settings={settings}
             theme={theme}
             onVoidTransaction={async (txId) => {
               await voidSale(txId);
@@ -383,6 +400,11 @@ export function App() {
             settings={settings}
             onSaveSettings={async (next) => {
               await saveSettings(next);
+              if (!next.features.wholesale) {
+                setPriceMode('retail');
+              } else if (next.businessType === 'grosir') {
+                setPriceMode('wholesale');
+              }
               await reloadAll();
             }}
             onExportBackup={exportBackupData}
@@ -400,12 +422,14 @@ export function App() {
         ) : null}
       </main>
 
-      {/* Mobile 5-Tab Bottom Bar */}
+      {/* Mobile Bottom Bar */}
       <nav
         aria-label="Menu Bawah"
-        className="md:hidden fixed inset-x-0 bottom-0 z-30 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] grid grid-cols-5"
+        className={`md:hidden fixed inset-x-0 bottom-0 z-30 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] grid ${
+          settings.features.kasbon ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
       >
-        {NAV_TABS.map(({ id, label, icon: Icon }) => {
+        {visibleNavTabs.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           return (
             <button

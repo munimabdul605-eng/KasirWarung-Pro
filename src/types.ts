@@ -1,10 +1,6 @@
-export type ProductCategory =
-  | 'Sembako'
-  | 'Minuman'
-  | 'Mie & Instan'
-  | 'Snack & Susu'
-  | 'Sabun & RT'
-  | 'Gas & Lain';
+export type BusinessType = 'warung' | 'toko' | 'grosir' | 'coffee' | 'custom';
+
+export type ProductCategory = string;
 
 export const PRODUCT_CATEGORIES: readonly ProductCategory[] = [
   'Sembako',
@@ -14,6 +10,13 @@ export const PRODUCT_CATEGORIES: readonly ProductCategory[] = [
   'Sabun & RT',
   'Gas & Lain',
 ];
+
+export interface BusinessFeatures {
+  wholesale: boolean;
+  kasbon: boolean;
+  barcode: boolean;
+  orderNote: boolean;
+}
 
 export type PriceMode = 'retail' | 'wholesale';
 
@@ -121,6 +124,9 @@ export interface StoreSettings {
   printerWidth: 58 | 80;
   deviceId: string;
   soundEnabled: boolean;
+  businessType: BusinessType;
+  categories: string[];
+  features: BusinessFeatures;
 }
 
 export interface BackupPayload {

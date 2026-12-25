@@ -1,17 +1,25 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Copy,
   Download,
   ImagePlus,
   KeyRound,
+  Plus,
   RotateCcw,
   Save,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { compressImageFile } from '../core/imageCompress.ts';
 import { formatDateTimeID, validateBackupPayload } from '../core/pos.ts';
-import type { BackupPayload, StoreSettings } from '../types.ts';
+import { BUSINESS_PRESETS } from '../data/seed.ts';
+import type {
+  BackupPayload,
+  BusinessFeatures,
+  BusinessType,
+  StoreSettings,
+} from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
 
 interface SettingsViewProps {
@@ -46,14 +54,63 @@ export function SettingsView({
   onNotify,
 }: SettingsViewProps) {
   const [form, setForm] = useState<StoreSettings>(settings);
+  const [newCategory, setNewCategory] = useState('');
   const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
 
   const qrisInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
+
+  const handleSelectBusinessPreset = (type: BusinessType) => {
+    const preset = BUSINESS_PRESETS[type];
+    setForm((s) => ({
+      ...s,
+      businessType: type,
+      categories: [...preset.categories],
+      features: { ...preset.features },
+    }));
+  };
+
+  const handleToggleFeature = (key: keyof BusinessFeatures) => {
+    setForm((s) => ({
+      ...s,
+      features: { ...s.features, [key]: !s.features[key] },
+    }));
+  };
+
+  const handleAddCategory = () => {
+    const clean = newCategory.trim();
+    if (!clean) return;
+    if (
+      form.categories.some((c) => c.toLowerCase() === clean.toLowerCase())
+    ) {
+      onNotify(`Kategori "${clean}" sudah ada.`);
+      return;
+    }
+    setForm((s) => ({ ...s, categories: [...s.categories, clean] }));
+    setNewCategory('');
+  };
+
+  const handleRemoveCategory = (cat: string) => {
+    if (form.categories.length <= 1) {
+      onNotify('Minimal harus ada 1 kategori produk.');
+      return;
+    }
+    setForm((s) => ({
+      ...s,
+      categories: s.categories.filter((c) => c !== cat),
+    }));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanCategories = form.categories
+      .map((c) => c.trim())
+      .filter(Boolean);
     await onSaveSettings({
       ...form,
       storeName: form.storeName.trim() || 'Warung Berkah Jaya',
@@ -62,8 +119,12 @@ export function SettingsView({
       bankInfo: form.bankInfo.trim(),
       receiptFooter: form.receiptFooter.trim(),
       printerWidth: form.printerWidth === 80 ? 80 : 58,
+      categories:
+        cleanCategories.length > 0
+          ? cleanCategories
+          : [...BUSINESS_PRESETS[form.businessType].categories],
     });
-    onNotify('Pengaturan toko & QRIS disimpan.');
+    onNotify('Pengaturan usaha, kategori & QRIS disimpan.');
   };
 
   const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,9 +208,121 @@ export function SettingsView({
       {/* Store Settings Form */}
       <form
         onSubmit={handleSave}
-        className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-3.5"
+        className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-4 shadow-xs space-y-4"
       >
-        <h2 className="text-sm font-extrabold">Identitas Warung, Transfer &amp; Struk</h2>
+        {/* Business Preset & Modules */}
+        <div className="space-y-3 pb-3 border-b border-slate-900/10 dark:border-white/10">
+          <div>
+            <h2 className="text-sm font-extrabold">Jenis Usaha &amp; Modul</h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Sesuaikan tampilan &amp; fitur kasir untuk warung, toko, grosir, coffee shop, atau usaha lainnya.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {(Object.keys(BUSINESS_PRESETS) as BusinessType[]).map((key) => {
+              const preset = BUSINESS_PRESETS[key];
+              const active = form.businessType === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleSelectBusinessPreset(key)}
+                  className={`text-left rounded-xl border p-2.5 cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#E6F6F4] dark:bg-teal-500/20 border-[#0F766E] dark:border-teal-400'
+                      : 'border-slate-900/10 dark:border-white/10 hover:border-[#0F766E]/40'
+                  }`}
+                >
+                  <strong className="block text-xs font-extrabold">
+                    {preset.label}
+                  </strong>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                    {preset.description}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {(
+              [
+                ['wholesale', 'Mode Grosir & Pack'],
+                ['kasbon', 'Buku Kasbon'],
+                ['barcode', 'Scan Barcode'],
+                ['orderNote', 'No. Meja / Catatan'],
+              ] as const
+            ).map(([key, label]) => {
+              const enabled = form.features[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={enabled}
+                  onClick={() => handleToggleFeature(key)}
+                  className={`min-h-[38px] px-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                    enabled
+                      ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                      : 'border-slate-900/15 dark:border-white/15 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {enabled ? '✓ ' : ''}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-bold">
+              Kategori Produk ({form.categories.length})
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {form.categories.map((cat) => (
+                <span
+                  key={cat}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-xs font-semibold"
+                >
+                  <span>{cat}</span>
+                  <button
+                    type="button"
+                    aria-label={`Hapus kategori ${cat}`}
+                    className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                    onClick={() => handleRemoveCategory(cat)}
+                  >
+                    <X size={13} />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                className="flex-1 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white dark:bg-[#0E1418] text-xs"
+                placeholder="Tambah kategori baru (mis: Pastry, Kopi Susu)..."
+                aria-label="Tambah kategori produk baru"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCategory();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                onClick={handleAddCategory}
+              >
+                <Plus size={14} /> Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <h2 className="text-sm font-extrabold">Identitas Toko, Transfer &amp; Struk</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>

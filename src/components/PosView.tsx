@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Camera,
   Heart,
@@ -23,18 +23,17 @@ import {
   roundStock,
   validateCheckout,
 } from '../core/pos.ts';
-import {
-  PRODUCT_CATEGORIES,
-  type CartItem,
-  type Customer,
-  type HeldCart,
-  type KasbonEntry,
-  type PaymentMethod,
-  type PriceMode,
-  type Product,
-  type ProductCategory,
-  type SaleTransaction,
-  type StoreSettings,
+import type {
+  CartItem,
+  Customer,
+  HeldCart,
+  KasbonEntry,
+  PaymentMethod,
+  PriceMode,
+  Product,
+  ProductCategory,
+  SaleTransaction,
+  StoreSettings,
 } from '../types.ts';
 import { CartPanel } from './CartPanel.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
@@ -64,13 +63,13 @@ interface PosViewProps {
 }
 
 const CATEGORY_THUMBNAILS: Record<string, string> = {
-  Semua: './assets/products/beras.jpg',
-  Sembako: './assets/products/minyak-goreng.jpg',
-  Minuman: './assets/products/aqua.jpg',
-  'Mie & Instan': './assets/products/indomie.jpg',
-  'Snack & Susu': './assets/products/snack.jpg',
-  'Sabun & RT': './assets/products/sabun.jpg',
-  'Gas & Lain': './assets/products/gas-lpg.jpg',
+  Semua: './assets/products/beras.png',
+  Sembako: './assets/products/minyak-goreng.png',
+  Minuman: './assets/products/aqua.png',
+  'Mie & Instan': './assets/products/indomie.png',
+  'Snack & Susu': './assets/products/snack.png',
+  'Sabun & RT': './assets/products/sabun.png',
+  'Gas & Lain': './assets/products/gas-lpg.png',
 };
 
 export function PosView({
@@ -103,7 +102,34 @@ export function PosView({
   const [cashReceived, setCashReceived] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [orderNote, setOrderNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const categories = useMemo(() => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const addCat = (c: string) => {
+      const clean = c.trim();
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      out.push(clean);
+    };
+    for (const c of settings.categories) addCat(c);
+    for (const p of products) addCat(p.category);
+    return out;
+  }, [settings.categories, products]);
+
+  useEffect(() => {
+    if (selectedCategory !== 'Semua' && !categories.includes(selectedCategory)) {
+      setSelectedCategory('Semua');
+    }
+  }, [selectedCategory, categories]);
+
+  useEffect(() => {
+    if (!settings.features.kasbon && paymentMethod === 'kasbon') {
+      setPaymentMethod('cash');
+    }
+  }, [settings.features.kasbon, paymentMethod]);
 
   const productMap = useMemo(
     () => new Map(products.map((p) => [p.id, p])),
@@ -139,8 +165,14 @@ export function PosView({
   }, [products, search, selectedCategory, favoritesOnly]);
 
   const saleItems = useMemo(
-    () => buildSaleItems(cart, productMap, priceMode),
-    [cart, productMap, priceMode]
+    () =>
+      buildSaleItems(
+        cart,
+        productMap,
+        priceMode,
+        settings.features.wholesale
+      ),
+    [cart, productMap, priceMode, settings.features.wholesale]
   );
 
   const summary = useMemo(
@@ -248,10 +280,12 @@ export function PosView({
       items: cart,
       priceMode,
       discount,
+      note: orderNote.trim() || undefined,
     };
     await onSaveHeldCart(held);
     onChangeCart([]);
     setDiscount(0);
+    setOrderNote('');
     onNotify(`${held.label} disimpan.`);
   };
 
@@ -259,6 +293,7 @@ export function PosView({
     onChangeCart(held.items);
     onChangePriceMode(held.priceMode);
     setDiscount(held.discount);
+    setOrderNote(held.note ?? '');
     await onDeleteHeldCart(held.id);
     onNotify(`Melanjutkan ${held.label}.`);
   };
@@ -322,6 +357,7 @@ export function PosView({
         customerName: matchedCustomer?.name,
         customerPhone:
           customerPhone.trim() || matchedCustomer?.phone || undefined,
+        note: orderNote.trim() || undefined,
       };
 
       const updatedProducts = deductStockForSale(products, saleItems, nowIso);
@@ -354,6 +390,7 @@ export function PosView({
       setCashReceived('');
       setCustomerName('');
       setCustomerPhone('');
+      setOrderNote('');
       setPaymentMethod('cash');
       setMobileCartOpen(false);
       onSaleSuccess(sale, updatedCustomer?.phone);
@@ -378,6 +415,7 @@ export function PosView({
     cashReceived,
     customerName,
     customerPhone,
+    orderNote,
     settings,
     submitting,
     onUpdateQty: updateCartQty,
@@ -386,6 +424,7 @@ export function PosView({
     onClearCart: () => {
       onChangeCart([]);
       setDiscount(0);
+      setOrderNote('');
     },
     onHoldCart: () => void handleHoldCart(),
     onResumeHeld: (h: HeldCart) => void handleResumeHeld(h),
@@ -404,6 +443,7 @@ export function PosView({
     },
     onChangeCustomerName: setCustomerName,
     onChangeCustomerPhone: setCustomerPhone,
+    onChangeOrderNote: setOrderNote,
     onSubmitPayment: () => void handleSubmitPayment(),
     onNotify,
   };
@@ -423,18 +463,22 @@ export function PosView({
                 {formatRupiah(todayStats.omzet)}
               </strong>
             </div>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-xs font-semibold text-teal-100">
-              <Tag size={12} /> Mode{' '}
-              {priceMode === 'wholesale' ? 'Harga Grosir' : 'Harga Eceran'}
-            </span>
+            {settings.features.wholesale ? (
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-xs font-semibold text-teal-100">
+                <Tag size={12} /> Mode{' '}
+                {priceMode === 'wholesale' ? 'Harga Grosir' : 'Harga Eceran'}
+              </span>
+            ) : null}
           </div>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#10B981] hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer"
-            onClick={onOpenScanner}
-          >
-            <Camera size={15} /> Scan Cepat
-          </button>
+          {settings.features.barcode ? (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#10B981] hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer"
+              onClick={onOpenScanner}
+            >
+              <Camera size={15} /> Scan Cepat
+            </button>
+          ) : null}
         </div>
 
         {/* Search + USB Barcode Input */}
@@ -446,7 +490,11 @@ export function PosView({
           <input
             type="search"
             className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] text-sm shadow-xs"
-            placeholder="Cari barang atau tembak barcode scanner USB + Enter..."
+            placeholder={
+              settings.features.barcode
+                ? 'Cari barang atau tembak barcode scanner USB + Enter...'
+                : 'Cari menu atau barang...'
+            }
             aria-label="Cari barang atau barcode"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -454,11 +502,14 @@ export function PosView({
           />
         </div>
 
-        {/* Category Strip Card (Inspired by Referensi Kasir layout) */}
+        {/* Category Strip Card */}
         <div className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] px-3 py-2.5 shadow-xs">
           <div className="flex gap-3 overflow-x-auto no-scrollbar">
-            {(['Semua', ...PRODUCT_CATEGORIES] as const).map((cat) => {
+            {(['Semua', ...categories] as const).map((cat) => {
               const active = selectedCategory === cat;
+              const thumb =
+                CATEGORY_THUMBNAILS[cat] ||
+                products.find((p) => p.category === cat)?.imageUrl;
               return (
                 <button
                   key={cat}
@@ -473,11 +524,22 @@ export function PosView({
                         : 'bg-[#E6F6F4] dark:bg-white/5 border-transparent group-hover:border-[#0F766E]/40'
                     }`}
                   >
-                    <img
-                      src={CATEGORY_THUMBNAILS[cat]}
-                      alt=""
-                      className="h-full w-full object-contain"
-                    />
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt=""
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <Tag
+                        size={18}
+                        className={
+                          active
+                            ? 'text-white'
+                            : 'text-[#0F766E] dark:text-teal-300'
+                        }
+                      />
+                    )}
                   </span>
                   <span
                     className={`text-[11px] leading-tight whitespace-nowrap ${
@@ -538,30 +600,32 @@ export function PosView({
             </div>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-0.5">
-            <button
-              type="button"
-              className={`min-h-[32px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
-                priceMode === 'retail'
-                  ? 'bg-[#0F766E] text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-              onClick={() => onChangePriceMode('retail')}
-            >
-              Eceran
-            </button>
-            <button
-              type="button"
-              className={`min-h-[32px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
-                priceMode === 'wholesale'
-                  ? 'bg-[#0F766E] text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-              onClick={() => onChangePriceMode('wholesale')}
-            >
-              Grosir
-            </button>
-          </div>
+          {settings.features.wholesale ? (
+            <div className="inline-flex rounded-xl border border-slate-900/10 dark:border-white/10 bg-white dark:bg-[#161F25] p-0.5">
+              <button
+                type="button"
+                className={`min-h-[32px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
+                  priceMode === 'retail'
+                    ? 'bg-[#0F766E] text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+                onClick={() => onChangePriceMode('retail')}
+              >
+                Eceran
+              </button>
+              <button
+                type="button"
+                className={`min-h-[32px] px-3 rounded-lg text-xs font-bold cursor-pointer ${
+                  priceMode === 'wholesale'
+                    ? 'bg-[#0F766E] text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+                onClick={() => onChangePriceMode('wholesale')}
+              >
+                Grosir
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {/* Product Grid / List */}
@@ -578,7 +642,8 @@ export function PosView({
                 product,
                 'base',
                 Math.max(1, inCartQty || 1),
-                priceMode
+                priceMode,
+                settings.features.wholesale
               );
               const isOut = product.stock <= 0;
               const isLow = product.stock > 0 && product.stock <= 10;
@@ -634,9 +699,11 @@ export function PosView({
                         {product.name}
                       </h3>
                       <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {product.packSize > 1
-                          ? `${product.packUnitName} (${product.packSize} ${product.unit}) • Min ${product.wholesaleMin} grosir`
-                          : `Min ${product.wholesaleMin} ${product.unit} grosir`}
+                        {settings.features.wholesale
+                          ? product.packSize > 1
+                            ? `${product.packUnitName} (${product.packSize} ${product.unit}) • Min ${product.wholesaleMin} grosir`
+                            : `Min ${product.wholesaleMin} ${product.unit} grosir`
+                          : product.category}
                       </p>
                     </div>
 
@@ -680,7 +747,8 @@ export function PosView({
                 product,
                 'base',
                 Math.max(1, inCartQty || 1),
-                priceMode
+                priceMode,
+                settings.features.wholesale
               );
               return (
                 <article
@@ -698,8 +766,10 @@ export function PosView({
                     <div className="min-w-0">
                       <h3 className="text-sm font-bold truncate">{product.name}</h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        Stok {formatNumber(product.stock)} {product.unit} •{' '}
-                        {product.packUnitName} {formatRupiah(product.packPrice)}
+                        Stok {formatNumber(product.stock)} {product.unit}
+                        {settings.features.wholesale && product.packPrice > 0
+                          ? ` • ${product.packUnitName} ${formatRupiah(product.packPrice)}`
+                          : ` • ${product.category}`}
                       </p>
                     </div>
                   </div>

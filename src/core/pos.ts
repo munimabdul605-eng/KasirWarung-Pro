@@ -100,11 +100,17 @@ export function resolveItemPricing(
   product: Product,
   unitMode: 'base' | 'pack',
   qty: number,
-  priceMode: PriceMode
+  priceMode: PriceMode,
+  allowWholesale = true
 ): ResolvedPricing {
   const safeQty = Math.max(0, Number.isFinite(qty) ? qty : 0);
 
-  if (unitMode === 'pack' && product.packSize > 1 && product.packPrice > 0) {
+  if (
+    allowWholesale &&
+    unitMode === 'pack' &&
+    product.packSize > 1 &&
+    product.packPrice > 0
+  ) {
     const unitPrice = roundMoney(product.packPrice);
     const normalUnitPrice = roundMoney(product.retailPrice * product.packSize);
     const costPrice = roundMoney(product.costPrice * product.packSize);
@@ -127,6 +133,7 @@ export function resolveItemPricing(
   }
 
   const wholesaleActive =
+    allowWholesale &&
     (priceMode === 'wholesale' ||
       (product.wholesaleMin > 0 && safeQty >= product.wholesaleMin)) &&
     product.wholesalePrice > 0 &&
@@ -159,13 +166,20 @@ export function resolveItemPricing(
 export function buildSaleItems(
   cart: CartItem[],
   productMap: Map<string, Product>,
-  priceMode: PriceMode
+  priceMode: PriceMode,
+  allowWholesale = true
 ): SaleItem[] {
   const items: SaleItem[] = [];
   for (const line of cart) {
     const product = productMap.get(line.productId);
     if (!product || line.qty <= 0) continue;
-    const pricing = resolveItemPricing(product, line.unitMode, line.qty, priceMode);
+    const pricing = resolveItemPricing(
+      product,
+      line.unitMode,
+      line.qty,
+      priceMode,
+      allowWholesale
+    );
     items.push({
       productId: product.id,
       productName: product.name,
@@ -574,7 +588,8 @@ export function computeReportStats(
   products: Product[],
   customers: Customer[],
   range: ReportRange,
-  now = new Date()
+  now = new Date(),
+  configuredCategories?: readonly string[]
 ): ReportStats {
   const byMethod: Record<PaymentMethod, { count: number; total: number }> = {
     cash: { count: 0, total: 0 },
@@ -583,11 +598,28 @@ export function computeReportStats(
     kasbon: { count: 0, total: 0 },
   };
 
+  const categoryOrder: string[] = [];
+  const seenCats = new Set<string>();
+  const registerCat = (cat: string) => {
+    const clean = cat.trim();
+    if (!clean || seenCats.has(clean)) return;
+    seenCats.add(clean);
+    categoryOrder.push(clean);
+  };
+
+  const baseCats =
+    configuredCategories && configuredCategories.length > 0
+      ? configuredCategories
+      : PRODUCT_CATEGORIES;
+  for (const cat of baseCats) registerCat(cat);
+  for (const p of products) registerCat(p.category);
+
   const categoryTotals = new Map<ProductCategory, { revenue: number; profit: number }>();
-  for (const cat of PRODUCT_CATEGORIES) {
+  for (const cat of categoryOrder) {
     categoryTotals.set(cat, { revenue: 0, profit: 0 });
   }
   const productCategoryMap = new Map(products.map((p) => [p.id, p.category]));
+  const fallbackCategory = categoryOrder[categoryOrder.length - 1] ?? 'Lainnya';
 
   let revenue = 0;
   let profit = 0;
@@ -617,7 +649,8 @@ export function computeReportStats(
       prev.profit += item.profit;
       topProductMap.set(item.productId, prev);
 
-      const cat = productCategoryMap.get(item.productId) ?? 'Gas & Lain';
+      const cat = productCategoryMap.get(item.productId) ?? fallbackCategory;
+      registerCat(cat);
       const catBucket = categoryTotals.get(cat) ?? { revenue: 0, profit: 0 };
       catBucket.revenue += item.subtotal;
       catBucket.profit += item.profit;
@@ -625,7 +658,7 @@ export function computeReportStats(
     }
   }
 
-  const byCategory: CategoryReportStat[] = PRODUCT_CATEGORIES.map((cat) => {
+  const byCategory: CategoryReportStat[] = categoryOrder.map((cat) => {
     const val = categoryTotals.get(cat) ?? { revenue: 0, profit: 0 };
     return {
       category: cat,
