@@ -1,3 +1,5 @@
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+
 const STORAGE_KEY = 'kw-color-scheme';
 
 export type ResolvedTheme = 'light' | 'dark';
@@ -32,7 +34,19 @@ export function applyThemeToDocument(override: 'light' | 'dark' | null): Resolve
   if (meta) {
     meta.setAttribute('content', override ?? 'light dark');
   }
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute(
+      'content',
+      resolved === 'dark' ? '#09090B' : '#FFFFFF'
+    );
+  }
   document.documentElement.classList.toggle('dark', resolved === 'dark');
+  if (Capacitor.isNativePlatform()) {
+    void SystemBars.setStyle({
+      style: resolved === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+    }).catch(() => {});
+  }
   return resolved;
 }
 

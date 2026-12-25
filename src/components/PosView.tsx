@@ -972,7 +972,7 @@ export function PosView({
       </div>
 
       {/* Desktop Sticky Cart Panel */}
-      <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-[76px]">
+      <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-[calc(env(safe-area-inset-top,0px)+76px)]">
         <CartPanel {...cartPanelProps} />
       </aside>
 

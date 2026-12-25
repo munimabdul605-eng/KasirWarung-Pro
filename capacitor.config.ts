@@ -5,8 +5,13 @@ const config: CapacitorConfig = {
   appName: 'KasirWarung Pro',
   webDir: 'dist',
   android: {
-    backgroundColor: '#0F766E',
+    backgroundColor: '#09090B',
     allowMixedContent: false,
+  },
+  plugins: {
+    SystemBars: {
+      initialViewportFitValueHint: 'cover',
+    },
   },
 };
 

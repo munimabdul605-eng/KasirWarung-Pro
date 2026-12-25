@@ -243,13 +243,13 @@ export function App() {
 
       {/* Minimalist Top Bar (Reference Style) */}
       <header
-        className={`sticky top-0 z-30 h-16 backdrop-blur-md ${
+        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md ${
           tab === 'kasir'
             ? 'bg-white/95 dark:bg-[#141417]/95'
             : 'bg-white/90 dark:bg-[#09090B]/90'
         }`}
       >
-        <div className="max-w-7xl mx-auto h-full px-3.5 sm:px-5 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto h-16 px-3.5 sm:px-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="h-10 w-10 rounded-full bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] inline-flex items-center justify-center shrink-0">
               <Store size={17} />
