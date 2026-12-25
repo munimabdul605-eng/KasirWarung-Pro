@@ -64,13 +64,13 @@ interface PosViewProps {
 }
 
 const CATEGORY_THUMBNAILS: Record<string, string> = {
-  Semua: './assets/products/beras.png',
-  Sembako: './assets/products/minyak-goreng.png',
-  Minuman: './assets/products/aqua.png',
-  'Mie & Instan': './assets/products/indomie.png',
-  'Snack & Susu': './assets/products/snack.png',
-  'Sabun & RT': './assets/products/sabun.png',
-  'Gas & Lain': './assets/products/gas-lpg.png',
+  Semua: './assets/products/beras.jpg',
+  Sembako: './assets/products/minyak-goreng.jpg',
+  Minuman: './assets/products/aqua.jpg',
+  'Mie & Instan': './assets/products/indomie.jpg',
+  'Snack & Susu': './assets/products/snack.jpg',
+  'Sabun & RT': './assets/products/sabun.jpg',
+  'Gas & Lain': './assets/products/gas-lpg.jpg',
 };
 
 export function PosView({

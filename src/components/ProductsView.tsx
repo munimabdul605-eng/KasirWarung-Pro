@@ -16,6 +16,7 @@ import { compressImageFile } from '../core/imageCompress.ts';
 import {
   formatNumber,
   formatRupiah,
+  mergeBarcodeLookupResults,
   parseOpenFoodFactsProduct,
   roundMoney,
   roundStock,
@@ -27,6 +28,15 @@ import {
 } from '../types.ts';
 import { BarcodeScannerDialog } from './BarcodeScannerDialog.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
+
+const OPEN_FACTS_BASES = [
+  'https://world.openfoodfacts.org',
+  'https://world.openproductsfacts.org',
+  'https://world.openbeautyfacts.org',
+] as const;
+
+const OPEN_FACTS_FIELDS =
+  'product_name_id,product_name,brands,image_front_small_url,image_front_url,image_small_url,image_url';
 
 interface ProductsViewProps {
   products: Product[];
@@ -74,7 +84,7 @@ function emptyProductForm(barcode = ''): ProductFormState {
     packPrice: '',
     stock: '0',
     minStock: '10',
-    imageUrl: './assets/products/beras.png',
+    imageUrl: './assets/products/beras.jpg',
     isFavorite: false,
   };
 }
@@ -122,6 +132,7 @@ export function ProductsView({
 
   const formRef = useRef<HTMLFormElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const cameraPhotoInputRef = useRef<HTMLInputElement>(null);
   const lookupSeqRef = useRef(0);
 
   const handleLookupBarcode = useCallback(
@@ -154,12 +165,27 @@ export function ProductsView({
       const seq = ++lookupSeqRef.current;
       setCheckingBarcode(true);
       try {
-        const res = await fetch(
-          `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,image_front_small_url,image_front_url,image_small_url,image_url`
+        const settled = await Promise.allSettled(
+          OPEN_FACTS_BASES.map(async (base) => {
+            const res = await fetch(
+              `${base}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OPEN_FACTS_FIELDS}`
+            );
+            if (res.status === 404) return {};
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return (await res.json()) as unknown;
+          })
         );
-        if (!res.ok) throw new Error('Network');
-        const data: unknown = await res.json();
-        const parsed = parseOpenFoodFactsProduct(data);
+
+        const fulfilled = settled.filter(
+          (r): r is PromiseFulfilledResult<unknown> => r.status === 'fulfilled'
+        );
+        if (fulfilled.length === 0) {
+          throw new Error('Network');
+        }
+
+        const parsed = mergeBarcodeLookupResults(
+          fulfilled.map((r) => parseOpenFoodFactsProduct(r.value))
+        );
 
         let resolvedPhoto = parsed.imageUrl;
         if (parsed.imageUrl) {
@@ -183,11 +209,11 @@ export function ProductsView({
             imageUrl: resolvedPhoto || f.imageUrl,
           }));
           if (parsed.name && resolvedPhoto) {
-            onNotify(`Ditemukan di OpenFoodFacts: ${parsed.name} (nama & foto).`);
+            onNotify(`Produk ditemukan: ${parsed.name} (nama & foto).`);
           } else if (parsed.name) {
-            onNotify(`Ditemukan di OpenFoodFacts: ${parsed.name}.`);
+            onNotify(`Produk ditemukan: ${parsed.name}.`);
           } else {
-            onNotify('Foto produk ditemukan di OpenFoodFacts.');
+            onNotify('Foto produk ditemukan.');
           }
         } else {
           onNotify(
@@ -197,7 +223,7 @@ export function ProductsView({
       } catch {
         if (seq === lookupSeqRef.current) {
           onNotify(
-            'Sedang offline atau server lookup sibuk. Silakan isi nama manual.'
+            'Sedang offline atau server lookup sibuk. Silakan isi nama & foto manual.'
           );
         }
       } finally {
@@ -275,7 +301,7 @@ export function ProductsView({
       packPrice: Math.max(0, roundMoney(Number(form.packPrice) || 0)),
       stock: roundStock(Number(form.stock) || 0),
       minStock: Math.max(0, roundStock(Number(form.minStock) || 10)),
-      imageUrl: form.imageUrl || './assets/products/beras.png',
+      imageUrl: form.imageUrl || './assets/products/beras.jpg',
       isFavorite: form.isFavorite,
       updatedAt: new Date().toISOString(),
     };
@@ -473,16 +499,33 @@ export function ProductsView({
               />
             </div>
             <div className="space-y-1.5">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer"
-                onClick={() => photoInputRef.current?.click()}
-              >
-                <ImagePlus size={15} /> Unggah Foto (Kompres 260px)
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#E6F6F4] dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 text-xs font-bold cursor-pointer"
+                  onClick={() => cameraPhotoInputRef.current?.click()}
+                >
+                  <Camera size={15} /> Foto Kamera
+                </button>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-900/15 dark:border-white/15 text-xs font-bold cursor-pointer"
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  <ImagePlus size={15} /> Unggah Foto (Kompres 260px)
+                </button>
+              </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Otomatis dikompresi agar hemat penyimpanan HP.
               </p>
+              <input
+                ref={cameraPhotoInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="visually-hidden"
+                onChange={handlePhotoUpload}
+              />
               <input
                 ref={photoInputRef}
                 type="file"

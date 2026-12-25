@@ -12,6 +12,7 @@ import {
   formatReceiptText,
   generateDeviceId,
   generateReceiptNo,
+  mergeBarcodeLookupResults,
   parseOpenFoodFactsProduct,
   resolveItemPricing,
   restoreStockForVoid,
@@ -307,35 +308,57 @@ test('validateBackupPayload: validates v2 schema strictly', () => {
   assert.equal(validateBackupPayload({ ...valid, products: [{ bad: true }] }), false);
 });
 
-test('parseOpenFoodFactsProduct: extracts name, prioritizes small HTTPS photo, rejects unsafe URLs', () => {
-  const parsed = parseOpenFoodFactsProduct({
+test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: strips PT prefixes, prefers ID name, and merges multi-DB hits', () => {
+  const kapalApi = parseOpenFoodFactsProduct({
+    status: 1,
+    product: {
+      brands: 'PT. Santosa Jaya Abadi',
+      product_name: 'Kapal Api Spesial Mix',
+      image_front_small_url:
+        'https://images.openfoodfacts.org/images/products/899/100/213/5376/front_en.11.200.jpg',
+    },
+  });
+  assert.equal(kapalApi.name, 'Kapal Api Spesial Mix');
+  assert.equal(
+    kapalApi.imageUrl,
+    'https://images.openfoodfacts.org/images/products/899/100/213/5376/front_en.11.200.jpg'
+  );
+
+  const kapalApiMultiBrand = parseOpenFoodFactsProduct({
+    status: 1,
+    product: {
+      brands: 'PT Santos Jaya Abadi, Kapal Api',
+      product_name: 'Kopi Kapal Api Special',
+    },
+  });
+  assert.equal(kapalApiMultiBrand.name, 'Kopi Kapal Api Special');
+
+  const indomie = parseOpenFoodFactsProduct({
     status: 1,
     product: {
       brands: 'Indofood, indomie',
-      product_name: 'Mi Goreng Original',
-      image_front_small_url:
-        'https://images.openfoodfacts.org/images/products/008/968/601/0947/front_en.72.200.jpg',
-      image_url:
-        'https://images.openfoodfacts.org/images/products/008/968/601/0947/front_en.72.400.jpg',
-    },
-  });
-  assert.equal(parsed.name, 'Indofood Mi Goreng Original');
-  assert.equal(
-    parsed.imageUrl,
-    'https://images.openfoodfacts.org/images/products/008/968/601/0947/front_en.72.200.jpg'
-  );
-
-  const noDupBrand = parseOpenFoodFactsProduct({
-    status: 1,
-    product: {
-      brands: 'Indomie',
       product_name: 'Indomie Mi Goreng Original',
+      product_name_id: 'Indomie Goreng Asli',
       image_front_small_url: 'http://insecure.example/photo.jpg',
       image_url: 'javascript:alert(1)',
     },
   });
-  assert.equal(noDupBrand.name, 'Indomie Mi Goreng Original');
-  assert.equal(noDupBrand.imageUrl, undefined);
+  assert.equal(indomie.name, 'Indomie Goreng Asli');
+  assert.equal(indomie.imageUrl, undefined);
 
   assert.deepEqual(parseOpenFoodFactsProduct({ status: 0 }), {});
+
+  const merged = mergeBarcodeLookupResults([
+    {},
+    { name: 'Dji Sam Soe Super Premium' },
+    {
+      name: 'Sampoerna Dji Sam Soe',
+      imageUrl: 'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.200.jpg',
+    },
+  ]);
+  assert.deepEqual(merged, {
+    name: 'Dji Sam Soe Super Premium',
+    imageUrl:
+      'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.200.jpg',
+  });
 });

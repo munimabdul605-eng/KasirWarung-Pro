@@ -9,7 +9,6 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/pos.test.ts",
-    "generate:assets": "node scripts/generate-product-pngs.mjs",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npm run build && npx cap sync android"
   },

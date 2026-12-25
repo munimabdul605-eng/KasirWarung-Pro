@@ -59,11 +59,24 @@ function getDb(): KasirWarungDB {
   return dbInstance;
 }
 
+function migrateLegacyProductPhoto(url: string): string {
+  return url.replace(/^(\.\/assets\/products\/[a-z0-9-]+)\.png$/i, '$1.jpg');
+}
+
 function readFallback(): AppDatabaseSnapshot {
   try {
     const raw = localStorage.getItem(FALLBACK_KEY);
     if (raw) {
-      return JSON.parse(raw) as AppDatabaseSnapshot;
+      const parsed = JSON.parse(raw) as AppDatabaseSnapshot;
+      let changed = false;
+      parsed.products = parsed.products.map((p) => {
+        const nextUrl = migrateLegacyProductPhoto(p.imageUrl);
+        if (nextUrl === p.imageUrl) return p;
+        changed = true;
+        return { ...p, imageUrl: nextUrl };
+      });
+      if (changed) writeFallback(parsed);
+      return parsed;
     }
   } catch {
     // Ignore parse error and re-seed
@@ -163,6 +176,15 @@ export async function initAndLoadStore(): Promise<AppDatabaseSnapshot> {
     ]);
     if (!settingsRec && prodCount === 0) {
       await seedDexie(db);
+    } else if (prodCount > 0) {
+      const existing = await db.products.toArray();
+      const migrated = existing.flatMap((p) => {
+        const nextUrl = migrateLegacyProductPhoto(p.imageUrl);
+        return nextUrl === p.imageUrl ? [] : [{ ...p, imageUrl: nextUrl }];
+      });
+      if (migrated.length > 0) {
+        await db.products.bulkPut(migrated);
+      }
     }
     return await readDexieSnapshot(db);
   } catch {

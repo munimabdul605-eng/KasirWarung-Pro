@@ -777,6 +777,9 @@ export function validateBackupPayload(raw: unknown): raw is BackupPayload {
   return true;
 }
 
+const CORPORATE_BRAND_RE =
+  /^(?:pt|cv|ud|pd|fa|perum|koperasi)\.?\s|\b(?:tbk|persero|ltd|llc|inc|corp|corporation|sdn\.?\s*bhd|gmbh|group|industri|indonesia)\b/i;
+
 export function parseOpenFoodFactsProduct(payload: unknown): {
   name?: string;
   imageUrl?: string;
@@ -790,25 +793,37 @@ export function parseOpenFoodFactsProduct(payload: unknown): {
     return {};
   }
 
-  const rawName =
-    typeof data.product.product_name === 'string'
-      ? data.product.product_name.trim()
-      : '';
-  const rawBrand =
+  const rawNameSource =
+    typeof data.product.product_name_id === 'string' &&
+    data.product.product_name_id.trim()
+      ? data.product.product_name_id
+      : typeof data.product.product_name === 'string'
+        ? data.product.product_name
+        : '';
+  const rawName = rawNameSource
+    .trim()
+    .replace(/^(?:pt|cv|ud|pd)\.?\s+[^,-–—|:]+[-–—,|:]\s*/i, '')
+    .trim();
+
+  const cleanBrands =
     typeof data.product.brands === 'string'
-      ? data.product.brands.split(',')[0]?.trim() ?? ''
-      : '';
+      ? data.product.brands
+          .split(/[,;]/)
+          .map((b) => b.trim())
+          .filter((b) => b.length > 0 && !CORPORATE_BRAND_RE.test(b))
+      : [];
 
   let name: string | undefined;
   if (rawName) {
-    if (
-      rawBrand &&
-      !rawName.toLowerCase().startsWith(rawBrand.toLowerCase())
-    ) {
-      name = `${rawBrand} ${rawName}`;
-    } else {
+    const lowerRaw = rawName.toLowerCase();
+    const hasBrand = cleanBrands.some((b) => lowerRaw.includes(b.toLowerCase()));
+    if (hasBrand || cleanBrands.length === 0) {
       name = rawName;
+    } else {
+      name = `${cleanBrands[0]} ${rawName}`;
     }
+  } else if (cleanBrands.length > 0) {
+    name = cleanBrands[0];
   }
 
   const imageFields = [
@@ -834,5 +849,22 @@ export function parseOpenFoodFactsProduct(payload: unknown): {
     }
   }
 
+  return { name, imageUrl };
+}
+
+export function mergeBarcodeLookupResults(
+  results: ReadonlyArray<{ name?: string; imageUrl?: string }>
+): { name?: string; imageUrl?: string } {
+  let name: string | undefined;
+  let imageUrl: string | undefined;
+  for (const item of results) {
+    if (!name && item.name?.trim()) {
+      name = item.name.trim();
+    }
+    if (!imageUrl && item.imageUrl?.trim()) {
+      imageUrl = item.imageUrl.trim();
+    }
+    if (name && imageUrl) break;
+  }
   return { name, imageUrl };
 }
