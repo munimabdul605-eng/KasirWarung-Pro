@@ -13,12 +13,11 @@ import {
 } from 'lucide-react';
 import { compressImageFile } from '../core/imageCompress.ts';
 import { formatDateTimeID, validateBackupPayload } from '../core/pos.ts';
-import { BUSINESS_PRESETS } from '../data/seed.ts';
-import type {
-  BackupPayload,
-  BusinessFeatures,
-  BusinessType,
-  StoreSettings,
+import { WARUNG_FEATURES } from '../data/seed.ts';
+import {
+  PRODUCT_CATEGORIES,
+  type BackupPayload,
+  type StoreSettings,
 } from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
 
@@ -58,6 +57,7 @@ export function SettingsView({
   const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
 
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const qrisInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
 
@@ -77,10 +77,12 @@ export function SettingsView({
       bankInfo: candidate.bankInfo.trim(),
       receiptFooter: candidate.receiptFooter.trim(),
       printerWidth: candidate.printerWidth === 80 ? 80 : 58,
+      businessType: 'warung',
+      features: { ...WARUNG_FEATURES },
       categories:
         cleanCategories.length > 0
           ? cleanCategories
-          : [...BUSINESS_PRESETS[candidate.businessType].categories],
+          : [...PRODUCT_CATEGORIES],
     };
   };
 
@@ -92,29 +94,6 @@ export function SettingsView({
     setForm(sanitized);
     await onSaveSettings(sanitized);
     onNotify(message);
-  };
-
-  const handleSelectBusinessPreset = (type: BusinessType) => {
-    const preset = BUSINESS_PRESETS[type];
-    void persistBusinessSettings(
-      {
-        ...form,
-        businessType: type,
-        categories: [...preset.categories],
-        features: { ...preset.features },
-      },
-      `Preset "${preset.label}" aktif & disimpan.`
-    );
-  };
-
-  const handleToggleFeature = (key: keyof BusinessFeatures) => {
-    void persistBusinessSettings(
-      {
-        ...form,
-        features: { ...form.features, [key]: !form.features[key] },
-      },
-      'Pengaturan modul disimpan.'
-    );
   };
 
   const handleAddCategory = () => {
@@ -149,6 +128,33 @@ export function SettingsView({
     await persistBusinessSettings(
       form,
       'Pengaturan usaha, kategori & QRIS disimpan.'
+    );
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 320, 0.85);
+      await persistBusinessSettings(
+        { ...form, storeLogoUrl: compressed, showLogoOnReceipt: true },
+        'Logo warung disimpan & diaktifkan pada struk.'
+      );
+    } catch {
+      onNotify('Gagal memproses gambar logo.');
+    }
+  };
+
+  const handleToggleReceiptLogo = () => {
+    if (!form.showLogoOnReceipt && !form.storeLogoUrl) {
+      onNotify('Unggah logo warung terlebih dahulu.');
+      return;
+    }
+    const nextEnabled = !form.showLogoOnReceipt;
+    void persistBusinessSettings(
+      { ...form, showLogoOnReceipt: nextEnabled },
+      nextEnabled ? 'Logo ditampilkan di kop struk.' : 'Logo kop struk disembunyikan.'
     );
   };
 
@@ -237,76 +243,15 @@ export function SettingsView({
         onSubmit={handleSave}
         className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] p-4 sm:p-5 space-y-4"
       >
-        {/* Business Preset & Modules */}
+        {/* Locked Warung/Grosir Category Settings */}
         <div className="space-y-3 pb-4 border-b border-black/[0.06] dark:border-white/10">
           <div>
             <h2 className="text-sm font-extrabold text-[#09090B] dark:text-white">
-              Jenis Usaha &amp; Modul
+              Kategori Produk Warung &amp; Grosir
             </h2>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Sesuaikan tampilan &amp; fitur kasir untuk warung, toko, grosir, coffee shop, atau usaha lainnya.
+              Mode Kasir Warung &amp; Grosir (eceran, grosir/pack, scan barcode &amp; buku kasbon aktif).
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {(Object.keys(BUSINESS_PRESETS) as BusinessType[]).map((key) => {
-              const preset = BUSINESS_PRESETS[key];
-              const active = form.businessType === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => handleSelectBusinessPreset(key)}
-                  className={`text-left rounded-[18px] p-3 cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B] shadow-xs'
-                      : 'bg-white dark:bg-[#1F1F24] text-[#09090B] dark:text-white hover:bg-zinc-50 dark:hover:bg-white/10'
-                  }`}
-                >
-                  <strong className="block text-xs font-extrabold">
-                    {preset.label}
-                  </strong>
-                  <span
-                    className={`block text-[11px] mt-0.5 leading-snug ${
-                      active
-                        ? 'text-zinc-300 dark:text-zinc-600'
-                        : 'text-zinc-500 dark:text-zinc-400'
-                    }`}
-                  >
-                    {preset.description}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {(
-              [
-                ['wholesale', 'Mode Grosir & Pack'],
-                ['kasbon', 'Buku Kasbon'],
-                ['barcode', 'Scan Barcode'],
-                ['orderNote', 'No. Meja / Catatan'],
-              ] as const
-            ).map(([key, label]) => {
-              const enabled = form.features[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={enabled}
-                  onClick={() => handleToggleFeature(key)}
-                  className={`min-h-[38px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                    enabled
-                      ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
-                      : 'bg-white dark:bg-[#1F1F24] text-zinc-500 dark:text-zinc-400'
-                  }`}
-                >
-                  {enabled ? '✓ ' : ''}
-                  {label}
-                </button>
-              );
-            })}
           </div>
 
           <div className="space-y-1.5">
@@ -449,6 +394,72 @@ export function SettingsView({
               <option value={58}>58 mm (32 karakter)</option>
               <option value={80}>80 mm (48 karakter)</option>
             </select>
+          </div>
+        </div>
+
+        {/* Store Logo Kop Upload & Toggle */}
+        <div className="rounded-[18px] bg-white dark:bg-[#1F1F24] p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {form.storeLogoUrl ? (
+              <img
+                src={form.storeLogoUrl}
+                alt="Logo Kop Warung"
+                className="h-16 w-16 rounded-xl object-contain bg-white p-1 border border-black/[0.06] shrink-0"
+              />
+            ) : (
+              <div className="h-16 w-16 rounded-xl bg-[#F4F5F7] dark:bg-[#16161A] flex items-center justify-center text-xs text-zinc-400 shrink-0">
+                Logo
+              </div>
+            )}
+            <div className="text-xs min-w-0">
+              <strong className="block">Logo Kop Struk</strong>
+              <span className="text-zinc-500 dark:text-zinc-400">
+                Tampil di kop atas preview &amp; cetak struk bersama nama, alamat, dan nomor warung.
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#F4F5F7] dark:bg-[#16161A] text-xs font-bold cursor-pointer"
+              onClick={() => logoInputRef.current?.click()}
+            >
+              <ImagePlus size={14} /> Unggah Logo
+            </button>
+            <button
+              type="button"
+              aria-pressed={form.showLogoOnReceipt}
+              className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                form.showLogoOnReceipt
+                  ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
+                  : 'bg-[#F4F5F7] dark:bg-[#16161A] text-zinc-600 dark:text-zinc-300'
+              }`}
+              onClick={handleToggleReceiptLogo}
+            >
+              {form.showLogoOnReceipt ? '✓ Aktif di Struk' : 'Nonaktif'}
+            </button>
+            {form.storeLogoUrl ? (
+              <button
+                type="button"
+                aria-label="Hapus logo warung"
+                className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold cursor-pointer"
+                onClick={() =>
+                  void persistBusinessSettings(
+                    { ...form, storeLogoUrl: '', showLogoOnReceipt: false },
+                    'Logo warung dihapus.'
+                  )
+                }
+              >
+                <Trash2 size={14} />
+              </button>
+            ) : null}
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={handleLogoUpload}
+            />
           </div>
         </div>
 

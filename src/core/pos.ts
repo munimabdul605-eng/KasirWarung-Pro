@@ -867,11 +867,14 @@ export function parseOpenFoodFactsProduct(payload: unknown): {
   }
 
   const imageFields = [
-    data.product.image_front_small_url,
     data.product.image_front_url,
-    data.product.image_small_url,
     data.product.image_url,
+    data.product.image_front_small_url,
+    data.product.image_small_url,
   ];
+
+  const officialHostRe =
+    /^([a-z0-9-]+\.)?open(?:food|products|beauty)facts\.org$/i;
 
   let imageUrl: string | undefined;
   for (const candidate of imageFields) {
@@ -880,7 +883,7 @@ export function parseOpenFoodFactsProduct(payload: unknown): {
     if (!trimmed) continue;
     try {
       const parsed = new URL(trimmed);
-      if (parsed.protocol === 'https:') {
+      if (parsed.protocol === 'https:' && officialHostRe.test(parsed.hostname)) {
         imageUrl = parsed.toString();
         break;
       }

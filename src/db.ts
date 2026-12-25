@@ -1,21 +1,21 @@
 import Dexie, { type Table } from 'dexie';
 import {
-  BUSINESS_PRESETS,
   createDefaultSettings,
   SEED_CUSTOMERS,
   SEED_KASBON_ENTRIES,
   SEED_PRODUCTS,
+  WARUNG_FEATURES,
 } from './data/seed.ts';
 import { restoreStockForVoid, roundMoney, roundStock } from './core/pos.ts';
-import type {
-  BackupPayload,
-  BusinessType,
-  Customer,
-  HeldCart,
-  KasbonEntry,
-  Product,
-  SaleTransaction,
-  StoreSettings,
+import {
+  PRODUCT_CATEGORIES,
+  type BackupPayload,
+  type Customer,
+  type HeldCart,
+  type KasbonEntry,
+  type Product,
+  type SaleTransaction,
+  type StoreSettings,
 } from './types.ts';
 
 type SettingsRecord = StoreSettings & { id: string };
@@ -75,16 +75,15 @@ const LEGACY_SEED_BARCODES: Record<string, string> = {
 
 function normalizeSettings(raw?: Partial<StoreSettings>): StoreSettings {
   const defaults = createDefaultSettings();
-  const businessType: BusinessType =
-    raw?.businessType && raw.businessType in BUSINESS_PRESETS
-      ? raw.businessType
-      : defaults.businessType;
-  const preset = BUSINESS_PRESETS[businessType];
+  const isDifferentMode =
+    Boolean(raw?.businessType && raw.businessType !== 'warung');
   const cleanCats = Array.isArray(raw?.categories)
     ? raw.categories.map((c) => String(c).trim()).filter(Boolean)
     : [];
-  const categories = cleanCats.length > 0 ? cleanCats : [...preset.categories];
-  const rawFeat = raw?.features;
+  const categories =
+    !isDifferentMode && cleanCats.length > 0
+      ? cleanCats
+      : [...PRODUCT_CATEGORIES];
   return {
     storeName: raw?.storeName ?? defaults.storeName,
     storeAddress: raw?.storeAddress ?? defaults.storeAddress,
@@ -92,25 +91,24 @@ function normalizeSettings(raw?: Partial<StoreSettings>): StoreSettings {
     bankInfo: raw?.bankInfo ?? defaults.bankInfo,
     receiptFooter: raw?.receiptFooter ?? defaults.receiptFooter,
     qrisImageUrl: raw?.qrisImageUrl ?? '',
+    storeLogoUrl: raw?.storeLogoUrl ?? '',
+    showLogoOnReceipt: raw?.showLogoOnReceipt ?? false,
     printerWidth: raw?.printerWidth === 80 ? 80 : 58,
     deviceId: raw?.deviceId || defaults.deviceId,
     soundEnabled: raw?.soundEnabled ?? true,
-    businessType,
+    businessType: 'warung',
     categories,
-    features: {
-      wholesale: rawFeat?.wholesale ?? preset.features.wholesale,
-      kasbon: rawFeat?.kasbon ?? preset.features.kasbon,
-      barcode: rawFeat?.barcode ?? preset.features.barcode,
-      orderNote: rawFeat?.orderNote ?? preset.features.orderNote,
-    },
+    features: { ...WARUNG_FEATURES },
   };
 }
 
+const OFFICIAL_IMAGE_JPG_RE =
+  /^\.\/assets\/products\/(indomie|aqua|teh-pucuk|minyak-goreng|gula-pasir|kopi|snack|susu-uht|sabun|deterjen|kecap)\.png$/i;
+
 function migrateLegacyProduct(p: Product): Product | null {
-  const nextUrl = p.imageUrl.replace(
-    /^(\.\/assets\/products\/[a-z0-9-]+)\.(?:png|jpg)$/i,
-    '$1.png'
-  );
+  const nextUrl = OFFICIAL_IMAGE_JPG_RE.test(p.imageUrl)
+    ? p.imageUrl.replace(/\.png$/i, '.jpg')
+    : p.imageUrl;
   const nextBarcode = LEGACY_SEED_BARCODES[p.barcode] ?? p.barcode;
   if (nextUrl === p.imageUrl && nextBarcode === p.barcode) {
     return null;
@@ -123,7 +121,10 @@ function readFallback(): AppDatabaseSnapshot {
     const raw = localStorage.getItem(FALLBACK_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppDatabaseSnapshot;
-      let changed = !parsed.settings?.businessType || !parsed.settings?.features;
+      let changed =
+        parsed.settings?.businessType !== 'warung' ||
+        Boolean(parsed.settings?.features?.orderNote) ||
+        !parsed.settings?.features;
       parsed.settings = normalizeSettings(parsed.settings);
       parsed.products = parsed.products.map((p) => {
         const migrated = migrateLegacyProduct(p);
@@ -220,14 +221,22 @@ export async function initAndLoadStore(): Promise<AppDatabaseSnapshot> {
     ]);
     if (!settingsRec && prodCount === 0) {
       await seedDexie(db);
-    } else if (prodCount > 0) {
-      const existing = await db.products.toArray();
-      const migrated = existing.flatMap((p) => {
-        const next = migrateLegacyProduct(p);
-        return next ? [next] : [];
-      });
-      if (migrated.length > 0) {
-        await db.products.bulkPut(migrated);
+    } else {
+      if (
+        settingsRec &&
+        (settingsRec.businessType !== 'warung' || settingsRec.features?.orderNote)
+      ) {
+        await db.settings.put({ id: 'main', ...normalizeSettings(settingsRec) });
+      }
+      if (prodCount > 0) {
+        const existing = await db.products.toArray();
+        const migrated = existing.flatMap((p) => {
+          const next = migrateLegacyProduct(p);
+          return next ? [next] : [];
+        });
+        if (migrated.length > 0) {
+          await db.products.bulkPut(migrated);
+        }
       }
     }
     return await readDexieSnapshot(db);

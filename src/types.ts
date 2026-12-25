@@ -121,6 +121,8 @@ export interface StoreSettings {
   bankInfo: string;
   receiptFooter: string;
   qrisImageUrl: string;
+  storeLogoUrl: string;
+  showLogoOnReceipt: boolean;
   printerWidth: 58 | 80;
   deviceId: string;
   soundEnabled: boolean;

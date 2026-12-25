@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   Camera,
+  ChevronRight,
   Cigarette,
   Coffee,
   Cookie,
@@ -25,7 +27,6 @@ import {
   SlidersHorizontal,
   Soup,
   Sparkles,
-  Tag,
   UtensilsCrossed,
 } from 'lucide-react';
 import { playBeep } from '../core/audio.ts';
@@ -487,75 +488,99 @@ export function PosView({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      {/* Left: Catalog Column */}
-      <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-        {/* Signature Jet-Black Hero Card (Reference Style) */}
-        <section className="rounded-[28px] bg-[#09090B] dark:bg-[#16161A] dark:border dark:border-white/10 text-white p-5 space-y-4 shadow-[0_14px_30px_rgba(9,9,11,0.14)]">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <span className="block text-xs font-medium text-zinc-400">
-                Omzet Hari Ini ({todayStats.count} transaksi)
+      {/* Left: Catalog Column (Beranda 3-Layer Curved Stack) */}
+      <div className="lg:col-span-7 xl:col-span-8 -mx-3 sm:-mx-4 -mt-3.5 lg:mx-0 lg:mt-0 bg-[#111113] dark:bg-[#050507] lg:rounded-[32px] lg:border lg:border-black/[0.06] dark:lg:border-white/10 lg:overflow-hidden">
+        {/* Band 1: Top White Curved Sheet */}
+        <section className="bg-white dark:bg-[#141417] rounded-b-[30px] px-3.5 sm:px-5 pt-2.5 lg:pt-5 pb-4 space-y-3.5">
+          {/* Omzet / Balance Header */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-zinc-400">
+                Omzet Hari Ini
               </span>
-              <div className="mt-1 flex items-center gap-2.5">
-                <strong className="text-2xl sm:text-[28px] font-extrabold tracking-tight tabular-nums">
-                  {hideRevenue ? 'Rp ••••••' : formatRupiah(todayStats.omzet)}
-                </strong>
+
+              {settings.features.wholesale ? (
                 <button
                   type="button"
-                  aria-label={hideRevenue ? 'Tampilkan omzet' : 'Sembunyikan omzet'}
-                  className="h-8 w-8 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 inline-flex items-center justify-center cursor-pointer transition-colors"
-                  onClick={() => setHideRevenue((v) => !v)}
+                  className="rounded-full bg-[#7C8CFF] hover:bg-[#6A7BF5] text-white px-3 py-1 text-xs font-bold inline-flex items-center gap-0.5 shrink-0 cursor-pointer transition-colors"
+                  onClick={() =>
+                    onChangePriceMode(
+                      priceMode === 'wholesale' ? 'retail' : 'wholesale'
+                    )
+                  }
                 >
-                  {hideRevenue ? <Eye size={17} /> : <EyeOff size={17} />}
+                  <span>{priceMode === 'wholesale' ? 'Grosir' : 'Eceran'}</span>
+                  <ChevronRight size={13} />
                 </button>
-              </div>
+              ) : (
+                <span className="rounded-full bg-[#7C8CFF] text-white px-3 py-1 text-xs font-bold tabular-nums shrink-0">
+                  {todayStats.count} Transaksi
+                </span>
+              )}
             </div>
 
-            {settings.features.wholesale ? (
+            <div className="flex items-center gap-2">
+              <strong className="tracking-tight text-[#111113] dark:text-white tabular-nums">
+                <span className="text-lg sm:text-xl font-medium text-zinc-400 mr-1">
+                  Rp
+                </span>
+                <span className="text-3xl sm:text-[38px] font-bold leading-none">
+                  {hideRevenue ? '••••••' : formatNumber(todayStats.omzet)}
+                </span>
+              </strong>
               <button
                 type="button"
-                className="rounded-full bg-white hover:bg-zinc-100 text-[#09090B] px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
-                onClick={() =>
-                  onChangePriceMode(priceMode === 'wholesale' ? 'retail' : 'wholesale')
-                }
+                aria-label={hideRevenue ? 'Tampilkan omzet' : 'Sembunyikan omzet'}
+                className="h-8 w-8 rounded-full text-zinc-400 hover:text-[#111113] dark:hover:text-white hover:bg-[#F4F5F7] dark:hover:bg-white/10 inline-flex items-center justify-center cursor-pointer transition-colors"
+                onClick={() => setHideRevenue((v) => !v)}
               >
-                <Tag size={13} />
-                <span>{priceMode === 'wholesale' ? 'Mode Grosir' : 'Mode Eceran'}</span>
+                {hideRevenue ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
-            ) : (
-              <span className="rounded-full bg-white text-[#09090B] px-3.5 py-2 text-xs font-bold tabular-nums shrink-0">
-                {todayStats.count} Transaksi
-              </span>
-            )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* 3-Tile Soft Off-White Quick Action Row */}
+          <div className="grid grid-cols-[1.15fr_1.15fr_0.75fr] gap-2.5">
             {settings.features.barcode ? (
               <button
                 type="button"
-                className="rounded-full bg-white hover:bg-zinc-100 text-[#09090B] min-h-[44px] px-3.5 inline-flex items-center justify-center gap-2 text-xs font-bold cursor-pointer transition-colors"
+                className="rounded-[20px] bg-[#F6F6F8] dark:bg-[#1E1E22] hover:bg-[#EFEFF3] dark:hover:bg-[#26262C] p-3 text-left flex flex-col justify-between min-h-[82px] cursor-pointer transition-colors"
                 onClick={onOpenScanner}
               >
-                <Camera size={15} />
-                <span>Scan Cepat</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  <span className="h-6 w-6 rounded-lg bg-[#FCE7F3] text-[#DB2777] dark:bg-pink-500/20 dark:text-pink-300 inline-flex items-center justify-center shrink-0">
+                    <Camera size={13} />
+                  </span>
+                  <span className="truncate">Scan</span>
+                </span>
+                <strong className="text-[13px] font-extrabold text-[#111113] dark:text-white truncate">
+                  Scan Cepat
+                </strong>
               </button>
             ) : (
               <button
                 type="button"
-                className="rounded-full bg-white hover:bg-zinc-100 text-[#09090B] min-h-[44px] px-3.5 inline-flex items-center justify-center gap-2 text-xs font-bold cursor-pointer transition-colors"
+                className="rounded-[20px] bg-[#F6F6F8] dark:bg-[#1E1E22] hover:bg-[#EFEFF3] dark:hover:bg-[#26262C] p-3 text-left flex flex-col justify-between min-h-[82px] cursor-pointer transition-colors"
                 onClick={() => setFavoritesOnly((v) => !v)}
               >
-                <Heart
-                  size={15}
-                  className={favoritesOnly ? 'fill-rose-500 text-rose-500' : ''}
-                />
-                <span>{favoritesOnly ? 'Semua Menu' : 'Favorit'}</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  <span className="h-6 w-6 rounded-lg bg-[#FCE7F3] text-[#DB2777] dark:bg-pink-500/20 dark:text-pink-300 inline-flex items-center justify-center shrink-0">
+                    <Heart
+                      size={13}
+                      className={favoritesOnly ? 'fill-current' : ''}
+                    />
+                  </span>
+                  <span className="truncate">Favorit</span>
+                </span>
+                <strong className="text-[13px] font-extrabold text-[#111113] dark:text-white truncate">
+                  {favoritesOnly ? 'Semua Menu' : 'Menu Favorit'}
+                </strong>
               </button>
             )}
 
             <button
               type="button"
-              className="rounded-full bg-white hover:bg-zinc-100 text-[#09090B] min-h-[44px] px-3.5 inline-flex items-center justify-center gap-2 text-xs font-bold cursor-pointer tabular-nums transition-colors"
+              className="rounded-[20px] bg-[#F6F6F8] dark:bg-[#1E1E22] hover:bg-[#EFEFF3] dark:hover:bg-[#26262C] p-3 text-left flex flex-col justify-between min-h-[82px] cursor-pointer transition-colors"
               onClick={() => {
                 if (window.innerWidth < 1024) {
                   setMobileCartOpen(true);
@@ -564,66 +589,91 @@ export function PosView({
                 }
               }}
             >
-              <ShoppingBag size={15} />
-              <span>Keranjang ({formatNumber(summary.itemCount)})</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <span className="h-6 w-6 rounded-lg bg-[#FEF3C7] text-[#D97706] dark:bg-amber-500/20 dark:text-amber-300 inline-flex items-center justify-center shrink-0">
+                  <ShoppingBag size={13} />
+                </span>
+                <span className="truncate">Keranjang</span>
+              </span>
+              <strong className="text-[13px] sm:text-sm font-extrabold text-[#111113] dark:text-white tabular-nums truncate">
+                {summary.itemCount > 0 ? formatRupiah(summary.total) : '0 item'}
+              </strong>
+            </button>
+
+            <button
+              type="button"
+              className="rounded-[20px] bg-[#F6F6F8] dark:bg-[#1E1E22] hover:bg-[#EFEFF3] dark:hover:bg-[#26262C] p-3 text-left flex flex-col justify-between min-h-[82px] cursor-pointer transition-colors"
+              onClick={() => {
+                if (heldCarts.length > 0 || cart.length > 0) {
+                  if (window.innerWidth < 1024) {
+                    setMobileCartOpen(true);
+                  } else {
+                    onNotify(
+                      `${heldCarts.length} antrean ditahan & ${todayStats.count} transaksi hari ini.`
+                    );
+                  }
+                } else {
+                  onNotify(`Hari ini: ${todayStats.count} transaksi.`);
+                }
+              }}
+            >
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                {heldCarts.length > 0 ? 'Antrean' : 'Struk'}
+              </span>
+              <span className="flex items-center justify-between gap-1">
+                <strong className="text-sm font-extrabold text-[#111113] dark:text-white tabular-nums">
+                  {heldCarts.length > 0 ? heldCarts.length : todayStats.count}
+                </strong>
+                <ArrowRight
+                  size={15}
+                  className="text-[#111113] dark:text-white shrink-0"
+                />
+              </span>
+            </button>
+          </div>
+
+          {/* Pill Search Bar */}
+          <div className="relative flex items-center">
+            <Search
+              size={17}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+            />
+            <input
+              type="search"
+              className="w-full min-h-[44px] pl-10 pr-12 rounded-full bg-[#F6F6F8] dark:bg-[#1E1E22] border border-black/[0.05] dark:border-white/[0.08] text-sm placeholder:text-zinc-400"
+              placeholder={
+                settings.features.barcode
+                  ? 'Cari barang atau tembak barcode USB + Enter...'
+                  : 'Cari menu atau barang...'
+              }
+              aria-label="Cari barang atau barcode"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+            <button
+              type="button"
+              aria-label={
+                favoritesOnly ? 'Tampilkan semua produk' : 'Filter produk favorit'
+              }
+              aria-pressed={favoritesOnly}
+              className="absolute right-1.5 h-8 w-8 rounded-full bg-[#111113] dark:bg-white text-white dark:text-[#111113] inline-flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+              onClick={() => setFavoritesOnly((v) => !v)}
+            >
+              <SlidersHorizontal size={14} />
+              {favoritesOnly ? (
+                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#1E1E22]" />
+              ) : null}
             </button>
           </div>
         </section>
 
-        {/* Pill Search Bar + Integrated Circular Black Toggle */}
-        <div className="relative flex items-center">
-          <Search
-            size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
-          />
-          <input
-            type="search"
-            className="w-full min-h-[48px] pl-11 pr-14 rounded-full border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#16161A] text-sm placeholder:text-zinc-400 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-            placeholder={
-              settings.features.barcode
-                ? 'Cari barang atau tembak barcode scanner USB + Enter...'
-                : 'Cari menu atau barang...'
-            }
-            aria-label="Cari barang atau barcode"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-          />
-          <button
-            type="button"
-            aria-label={favoritesOnly ? 'Tampilkan semua produk' : 'Filter produk favorit'}
-            aria-pressed={favoritesOnly}
-            className="absolute right-1.5 h-9 w-9 rounded-full bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] inline-flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-            onClick={() => setFavoritesOnly((v) => !v)}
+        {/* Band 2: Jet-Black Recessed Middle Category Bar */}
+        <div className="px-3.5 sm:px-5 py-3.5">
+          <div
+            aria-label="Kategori Produk"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar"
           >
-            <SlidersHorizontal size={15} />
-            {favoritesOnly ? (
-              <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#16161A]" />
-            ) : null}
-          </button>
-        </div>
-
-        {/* Category Pills Row */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between px-0.5">
-            <h2 className="text-sm font-extrabold tracking-tight text-[#09090B] dark:text-white">
-              Kategori
-            </h2>
-            {selectedCategory !== 'Semua' || favoritesOnly ? (
-              <button
-                type="button"
-                className="text-xs font-semibold text-zinc-500 hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-white cursor-pointer"
-                onClick={() => {
-                  setSelectedCategory('Semua');
-                  setFavoritesOnly(false);
-                }}
-              >
-                Lihat semua
-              </button>
-            ) : null}
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {(['Semua', ...categories] as const).map((cat) => {
               const active = selectedCategory === cat;
               const CategoryIcon = getCategoryIcon(cat);
@@ -632,13 +682,13 @@ export function PosView({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-full px-3.5 min-h-[40px] inline-flex items-center gap-2 text-xs shrink-0 cursor-pointer transition-colors ${
+                  className={`rounded-full min-h-[40px] inline-flex items-center gap-2 text-xs shrink-0 cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] font-bold shadow-xs'
-                      : 'bg-[#F4F5F7] dark:bg-[#16161A] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10 font-semibold'
+                      ? 'bg-white text-[#111113] border border-white px-4 font-bold shadow-[0_2px_10px_rgba(255,255,255,0.16)]'
+                      : 'bg-[#1D1D21] hover:bg-[#27272C] border border-white/[0.12] text-zinc-200 px-3.5 font-medium'
                   }`}
                 >
-                  <CategoryIcon size={15} strokeWidth={2.1} />
+                  <CategoryIcon size={15} strokeWidth={2} />
                   <span className="whitespace-nowrap">{cat}</span>
                 </button>
               );
@@ -646,64 +696,84 @@ export function PosView({
           </div>
         </div>
 
-        {/* Catalog Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <h2 className="text-sm font-extrabold tracking-tight text-[#09090B] dark:text-white tabular-nums">
-            Daftar Produk ({filteredProducts.length})
-          </h2>
+        {/* Band 3: Bottom White Curved Product Sheet */}
+        <section className="bg-white dark:bg-[#141417] rounded-t-[30px] px-3.5 sm:px-5 pt-3 pb-4 lg:pb-5 space-y-3">
+          <div className="w-9 h-1 rounded-full bg-zinc-200 dark:bg-white/15 mx-auto" />
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-pressed={favoritesOnly}
-              className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                favoritesOnly
-                  ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
-                  : 'bg-[#F4F5F7] dark:bg-[#16161A] text-zinc-600 dark:text-zinc-300'
-              }`}
-              onClick={() => setFavoritesOnly((v) => !v)}
-            >
-              <Heart
-                size={13}
-                className={favoritesOnly ? 'fill-rose-500 text-rose-500' : ''}
-              />
-              Favorit
-            </button>
-
-            <div className="inline-flex rounded-full bg-[#F4F5F7] dark:bg-[#16161A] p-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[15px] font-extrabold tracking-tight text-[#111113] dark:text-white tabular-nums">
+              Daftar Produk ({filteredProducts.length})
+            </h2>
+            {selectedCategory !== 'Semua' || favoritesOnly ? (
               <button
                 type="button"
-                aria-label="Tampilan Grid"
-                className={`h-8 w-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
-                  viewMode === 'grid'
-                    ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
-                    : 'text-zinc-500 dark:text-zinc-400'
-                }`}
-                onClick={() => setViewMode('grid')}
+                className="rounded-full bg-[#F4F5F7] dark:bg-[#1E1E22] px-3 py-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-0.5 cursor-pointer hover:text-[#111113] dark:hover:text-white"
+                onClick={() => {
+                  setSelectedCategory('Semua');
+                  setFavoritesOnly(false);
+                }}
               >
-                <LayoutGrid size={14} />
+                <span>Lihat semua</span>
+                <ChevronRight size={13} />
               </button>
+            ) : null}
+          </div>
+
+          {/* Filter Pills Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                aria-label="Tampilan List"
-                className={`h-8 w-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
-                  viewMode === 'list'
-                    ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
-                    : 'text-zinc-500 dark:text-zinc-400'
+                aria-pressed={favoritesOnly}
+                className={`inline-flex items-center gap-1.5 min-h-[34px] px-3.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                  favoritesOnly
+                    ? 'bg-[#F5E8FF] text-[#9333EA] dark:bg-purple-500/20 dark:text-purple-300'
+                    : 'bg-[#F4F5F7] dark:bg-[#1E1E22] text-zinc-600 dark:text-zinc-300'
                 }`}
-                onClick={() => setViewMode('list')}
+                onClick={() => setFavoritesOnly((v) => !v)}
               >
-                <List size={14} />
+                <Heart
+                  size={13}
+                  className={favoritesOnly ? 'fill-current' : ''}
+                />
+                Favorit
               </button>
+
+              <div className="inline-flex rounded-full bg-[#F4F5F7] dark:bg-[#1E1E22] p-0.5">
+                <button
+                  type="button"
+                  aria-label="Tampilan Grid"
+                  className={`h-8 w-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-[#111113] text-white dark:bg-white dark:text-[#111113]'
+                      : 'text-zinc-500 dark:text-zinc-400'
+                  }`}
+                  onClick={() => setViewMode('grid')}
+                >
+                  <LayoutGrid size={14} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Tampilan List"
+                  className={`h-8 w-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-[#111113] text-white dark:bg-white dark:text-[#111113]'
+                      : 'text-zinc-500 dark:text-zinc-400'
+                  }`}
+                  onClick={() => setViewMode('list')}
+                >
+                  <List size={14} />
+                </button>
+              </div>
             </div>
 
             {settings.features.wholesale ? (
-              <div className="inline-flex rounded-full bg-[#F4F5F7] dark:bg-[#16161A] p-0.5">
+              <div className="inline-flex rounded-full bg-[#F4F5F7] dark:bg-[#1E1E22] p-0.5">
                 <button
                   type="button"
                   className={`min-h-[32px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                     priceMode === 'retail'
-                      ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
+                      ? 'bg-[#111113] text-white dark:bg-white dark:text-[#111113]'
                       : 'text-zinc-600 dark:text-zinc-300'
                   }`}
                   onClick={() => onChangePriceMode('retail')}
@@ -714,7 +784,7 @@ export function PosView({
                   type="button"
                   className={`min-h-[32px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                     priceMode === 'wholesale'
-                      ? 'bg-[#09090B] text-white dark:bg-white dark:text-[#09090B]'
+                      ? 'bg-[#111113] text-white dark:bg-white dark:text-[#111113]'
                       : 'text-zinc-600 dark:text-zinc-300'
                   }`}
                   onClick={() => onChangePriceMode('wholesale')}
@@ -724,181 +794,181 @@ export function PosView({
               </div>
             ) : null}
           </div>
-        </div>
 
-        {/* Product Grid / List */}
-        {filteredProducts.length === 0 ? (
-          <div className="rounded-[24px] bg-[#F4F5F7] dark:bg-[#16161A] py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-            <ShoppingBag size={32} className="mx-auto mb-2 opacity-60" />
-            Tidak ada produk yang cocok dengan filter ini.
-          </div>
-        ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {filteredProducts.map((product) => {
-              const inCartQty = cartQtyByProduct.get(product.id) ?? 0;
-              const previewPricing = resolveItemPricing(
-                product,
-                'base',
-                Math.max(1, inCartQty || 1),
-                priceMode,
-                settings.features.wholesale
-              );
-              const isOut = product.stock <= 0;
-              const isLow = product.stock > 0 && product.stock <= 10;
+          {/* Product Grid / List */}
+          {filteredProducts.length === 0 ? (
+            <div className="rounded-[24px] bg-[#F6F6F8] dark:bg-[#1E1E22] py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+              <ShoppingBag size={32} className="mx-auto mb-2 opacity-60" />
+              Tidak ada produk yang cocok dengan filter ini.
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {filteredProducts.map((product) => {
+                const inCartQty = cartQtyByProduct.get(product.id) ?? 0;
+                const previewPricing = resolveItemPricing(
+                  product,
+                  'base',
+                  Math.max(1, inCartQty || 1),
+                  priceMode,
+                  settings.features.wholesale
+                );
+                const isOut = product.stock <= 0;
+                const isLow = product.stock > 0 && product.stock <= 10;
 
-              return (
-                <article
-                  key={product.id}
-                  className="rounded-[22px] bg-[#F4F5F7] dark:bg-[#16161A] p-2.5 flex flex-col gap-2.5"
-                >
-                  <div className="relative aspect-[4/3] rounded-[16px] product-stage p-2.5 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name}
-                      className="w-full h-full object-contain"
-                      loading="lazy"
-                    />
-                    <span
-                      className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                        isOut
-                          ? 'bg-[#FEE2E2] text-[#DC2626] dark:bg-rose-500/20 dark:text-rose-300'
-                          : isLow
-                            ? 'bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/20 dark:text-amber-300'
-                            : 'bg-[#F4F5F7]/95 dark:bg-[#16161A]/90 text-zinc-700 dark:text-zinc-200'
-                      }`}
-                    >
-                      {formatNumber(product.stock)} {product.unit}
-                    </span>
-
-                    <button
-                      type="button"
-                      aria-label={
-                        product.isFavorite
-                          ? `Hapus ${product.name} dari favorit`
-                          : `Tandai ${product.name} favorit`
-                      }
-                      className="absolute top-2 right-2 h-7 w-7 rounded-full bg-[#F4F5F7]/90 dark:bg-[#16161A]/90 flex items-center justify-center cursor-pointer"
-                      onClick={() => void onToggleFavorite(product.id)}
-                    >
-                      <Heart
-                        size={13}
-                        className={
-                          product.isFavorite
-                            ? 'text-rose-500 fill-rose-500'
-                            : 'text-zinc-400'
-                        }
-                      />
-                    </button>
-                  </div>
-
-                  <div className="px-0.5 pb-0.5 flex-1 flex flex-col justify-between gap-2">
-                    <div>
-                      <h3 className="text-xs sm:text-[13px] font-bold text-[#09090B] dark:text-white leading-snug line-clamp-2">
-                        {product.name}
-                      </h3>
-                      <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                        {settings.features.wholesale
-                          ? product.packSize > 1
-                            ? `${product.packUnitName} (${product.packSize} ${product.unit}) • Min ${product.wholesaleMin} grosir`
-                            : `Min ${product.wholesaleMin} ${product.unit} grosir`
-                          : product.category}
-                      </p>
-                    </div>
-
-                    <div className="flex items-end justify-between gap-2 pt-0.5">
-                      <div className="tabular-nums min-w-0">
-                        <div className="text-sm font-extrabold text-[#09090B] dark:text-white">
-                          {formatRupiah(previewPricing.unitPrice)}
-                        </div>
-                        {previewPricing.isWholesaleActive &&
-                        previewPricing.normalUnitPrice > previewPricing.unitPrice ? (
-                          <div className="text-[11px] text-zinc-400 line-through">
-                            {formatRupiah(previewPricing.normalUnitPrice)}
-                          </div>
-                        ) : (
-                          <div className="text-[10px] text-zinc-400">
-                            /{product.unit}
-                          </div>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        aria-label={`Tambah ${product.name} ke keranjang`}
-                        className="min-h-[36px] min-w-[36px] px-2.5 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 cursor-pointer shrink-0 tabular-nums transition-colors"
-                        onClick={() => addProductToCart(product, 'base')}
-                      >
-                        <Plus size={15} />
-                        {inCartQty > 0 ? <span>{formatNumber(inCartQty)}</span> : null}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {filteredProducts.map((product) => {
-              const inCartQty = cartQtyByProduct.get(product.id) ?? 0;
-              const previewPricing = resolveItemPricing(
-                product,
-                'base',
-                Math.max(1, inCartQty || 1),
-                priceMode,
-                settings.features.wholesale
-              );
-              return (
-                <article
-                  key={product.id}
-                  className="rounded-[20px] bg-[#F4F5F7] dark:bg-[#16161A] p-2.5 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-14 w-16 rounded-[14px] product-stage p-1.5 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                return (
+                  <article
+                    key={product.id}
+                    className="rounded-[22px] bg-[#F6F6F8] dark:bg-[#1E1E22] p-2.5 flex flex-col gap-2.5"
+                  >
+                    <div className="relative aspect-[4/3] rounded-[16px] product-stage p-2.5 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                       <img
                         src={product.imageUrl}
                         alt={product.name}
                         className="w-full h-full object-contain"
+                        loading="lazy"
                       />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[#09090B] dark:text-white truncate">
-                        {product.name}
-                      </h3>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-                        Stok {formatNumber(product.stock)} {product.unit}
-                        {settings.features.wholesale && product.packPrice > 0
-                          ? ` • ${product.packUnitName} ${formatRupiah(product.packPrice)}`
-                          : ` • ${product.category}`}
-                      </p>
-                    </div>
-                  </div>
+                      <span
+                        className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                          isOut
+                            ? 'bg-[#FEE2E2] text-[#DC2626] dark:bg-rose-500/20 dark:text-rose-300'
+                            : isLow
+                              ? 'bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/20 dark:text-amber-300'
+                              : 'bg-[#F4F5F7]/95 dark:bg-[#141417]/90 text-zinc-700 dark:text-zinc-200'
+                        }`}
+                      >
+                        {formatNumber(product.stock)} {product.unit}
+                      </span>
 
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <div className="text-right tabular-nums">
-                      <div className="text-sm font-extrabold text-[#09090B] dark:text-white">
-                        {formatRupiah(previewPricing.unitPrice)}
-                      </div>
-                      {previewPricing.isWholesaleActive ? (
-                        <div className="text-[11px] text-zinc-400 line-through">
-                          {formatRupiah(previewPricing.normalUnitPrice)}
-                        </div>
-                      ) : null}
+                      <button
+                        type="button"
+                        aria-label={
+                          product.isFavorite
+                            ? `Hapus ${product.name} dari favorit`
+                            : `Tandai ${product.name} favorit`
+                        }
+                        className="absolute top-2 right-2 h-7 w-7 rounded-full bg-[#F4F5F7]/90 dark:bg-[#141417]/90 flex items-center justify-center cursor-pointer"
+                        onClick={() => void onToggleFavorite(product.id)}
+                      >
+                        <Heart
+                          size={13}
+                          className={
+                            product.isFavorite
+                              ? 'text-rose-500 fill-rose-500'
+                              : 'text-zinc-400'
+                          }
+                        />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="min-h-[38px] min-w-[38px] px-3 rounded-full bg-[#09090B] hover:bg-zinc-800 dark:bg-white dark:text-[#09090B] dark:hover:bg-zinc-200 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 cursor-pointer tabular-nums transition-colors"
-                      onClick={() => addProductToCart(product, 'base')}
-                    >
-                      <Plus size={15} />
-                      {inCartQty > 0 ? formatNumber(inCartQty) : null}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
+
+                    <div className="px-0.5 pb-0.5 flex-1 flex flex-col justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-[#111113] dark:text-white leading-snug line-clamp-2">
+                          {product.name}
+                        </h3>
+                        <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                          {settings.features.wholesale
+                            ? product.packSize > 1
+                              ? `${product.packUnitName} (${product.packSize} ${product.unit}) • Min ${product.wholesaleMin} grosir`
+                              : `Min ${product.wholesaleMin} ${product.unit} grosir`
+                            : product.category}
+                        </p>
+                      </div>
+
+                      <div className="flex items-end justify-between gap-2 pt-0.5">
+                        <div className="tabular-nums min-w-0">
+                          <div className="text-sm font-extrabold text-[#111113] dark:text-white">
+                            {formatRupiah(previewPricing.unitPrice)}
+                          </div>
+                          {previewPricing.isWholesaleActive &&
+                          previewPricing.normalUnitPrice > previewPricing.unitPrice ? (
+                            <div className="text-[11px] text-zinc-400 line-through">
+                              {formatRupiah(previewPricing.normalUnitPrice)}
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-zinc-400">
+                              /{product.unit}
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          aria-label={`Tambah ${product.name} ke keranjang`}
+                          className="min-h-[36px] min-w-[36px] px-2.5 rounded-full bg-[#111113] hover:bg-zinc-800 dark:bg-white dark:text-[#111113] dark:hover:bg-zinc-200 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 cursor-pointer shrink-0 tabular-nums transition-colors"
+                          onClick={() => addProductToCart(product, 'base')}
+                        >
+                          <Plus size={15} />
+                          {inCartQty > 0 ? <span>{formatNumber(inCartQty)}</span> : null}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredProducts.map((product) => {
+                const inCartQty = cartQtyByProduct.get(product.id) ?? 0;
+                const previewPricing = resolveItemPricing(
+                  product,
+                  'base',
+                  Math.max(1, inCartQty || 1),
+                  priceMode,
+                  settings.features.wholesale
+                );
+                return (
+                  <article
+                    key={product.id}
+                    className="rounded-[20px] bg-[#F6F6F8] dark:bg-[#1E1E22] p-2.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-14 w-16 rounded-[14px] product-stage p-1.5 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-[#111113] dark:text-white truncate">
+                          {product.name}
+                        </h3>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
+                          Stok {formatNumber(product.stock)} {product.unit}
+                          {settings.features.wholesale && product.packPrice > 0
+                            ? ` • ${product.packUnitName} ${formatRupiah(product.packPrice)}`
+                            : ` • ${product.category}`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="text-right tabular-nums">
+                        <div className="text-sm font-extrabold text-[#111113] dark:text-white">
+                          {formatRupiah(previewPricing.unitPrice)}
+                        </div>
+                        {previewPricing.isWholesaleActive ? (
+                          <div className="text-[11px] text-zinc-400 line-through">
+                            {formatRupiah(previewPricing.normalUnitPrice)}
+                          </div>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        className="min-h-[38px] min-w-[38px] px-3 rounded-full bg-[#111113] hover:bg-zinc-800 dark:bg-white dark:text-[#111113] dark:hover:bg-zinc-200 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1 cursor-pointer tabular-nums transition-colors"
+                        onClick={() => addProductToCart(product, 'base')}
+                      >
+                        <Plus size={15} />
+                        {inCartQty > 0 ? formatNumber(inCartQty) : null}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Desktop Sticky Cart Panel */}

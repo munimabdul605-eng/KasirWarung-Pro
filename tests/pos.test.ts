@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  stripBackgroundRgba,
-  trimTransparentRgba,
-} from '../src/core/imageCompress.ts';
-import {
   buildEscPosBytes,
   buildSaleItems,
   buildTransactionsCsv,
@@ -312,7 +308,7 @@ test('validateBackupPayload: validates v2 schema strictly', () => {
   assert.equal(validateBackupPayload({ ...valid, products: [{ bad: true }] }), false);
 });
 
-test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: strips PT prefixes, prefers ID name, and merges multi-DB hits', () => {
+test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: prefers hi-res official URLs, blocks random hosts & strips PT prefixes', () => {
   const kapalApi = parseOpenFoodFactsProduct({
     status: 1,
     product: {
@@ -320,12 +316,14 @@ test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: strips PT prefixes,
       product_name: 'Kapal Api Spesial Mix',
       image_front_small_url:
         'https://images.openfoodfacts.org/images/products/899/100/213/5376/front_en.11.200.jpg',
+      image_front_url:
+        'https://images.openfoodfacts.org/images/products/899/100/213/5376/front_en.11.full.jpg',
     },
   });
   assert.equal(kapalApi.name, 'Kapal Api Spesial Mix');
   assert.equal(
     kapalApi.imageUrl,
-    'https://images.openfoodfacts.org/images/products/899/100/213/5376/front_en.11.200.jpg'
+    'https://images.openfoodfacts.org/images/products/899/100/213/5376/front_en.11.full.jpg'
   );
 
   const kapalApiMultiBrand = parseOpenFoodFactsProduct({
@@ -343,6 +341,7 @@ test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: strips PT prefixes,
       brands: 'Indofood, indomie',
       product_name: 'Indomie Mi Goreng Original',
       product_name_id: 'Indomie Goreng Asli',
+      image_front_url: 'https://random-internet.example/arbitrary-photo.jpg',
       image_front_small_url: 'http://insecure.example/photo.jpg',
       image_url: 'javascript:alert(1)',
     },
@@ -357,53 +356,14 @@ test('parseOpenFoodFactsProduct & mergeBarcodeLookupResults: strips PT prefixes,
     { name: 'Dji Sam Soe Super Premium' },
     {
       name: 'Sampoerna Dji Sam Soe',
-      imageUrl: 'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.200.jpg',
+      imageUrl: 'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.full.jpg',
     },
   ]);
   assert.deepEqual(merged, {
     name: 'Dji Sam Soe Super Premium',
     imageUrl:
-      'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.200.jpg',
+      'https://images.openproductsfacts.org/images/products/899/990/902/8999/front_id.3.full.jpg',
   });
-});
-
-test('stripBackgroundRgba & trimTransparentRgba: strips outer bg, keeps enclosed white, trims bounds, guards all-white', () => {
-  // 8x8 white canvas with a 4x4 dark-teal ring (2..5) enclosing a 2x2 white interior (3..4)
-  const w = 8;
-  const h = 8;
-  const rgba = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-      const onRing =
-        x >= 2 &&
-        x <= 5 &&
-        y >= 2 &&
-        y <= 5 &&
-        (x === 2 || x === 5 || y === 2 || y === 5);
-      rgba[idx] = onRing ? 15 : 255;
-      rgba[idx + 1] = onRing ? 118 : 255;
-      rgba[idx + 2] = onRing ? 110 : 255;
-      rgba[idx + 3] = 255;
-    }
-  }
-
-  const stripped = stripBackgroundRgba(rgba, w, h, 42);
-  // Outer corner (0,0) becomes transparent
-  assert.equal(stripped[3], 0);
-  // Enclosed interior (3,3) remains opaque white
-  assert.equal(stripped[(3 * w + 3) * 4 + 3], 255);
-  // Ring pixel (2,2) stays opaque
-  assert.equal(stripped[(2 * w + 2) * 4 + 3], 255);
-
-  const trimmed = trimTransparentRgba(stripped, w, h, 1);
-  assert.equal(trimmed.width, 6);
-  assert.equal(trimmed.height, 6);
-
-  // All-white guard: must not wipe out an all-white image
-  const allWhite = new Uint8ClampedArray(4 * 4 * 4).fill(255);
-  const guarded = stripBackgroundRgba(allWhite, 4, 4, 42);
-  assert.equal(guarded[3], 255);
 });
 
 test('buildSaleItems with allowWholesale = false keeps retail price even at wholesaleMin qty', () => {
@@ -509,4 +469,37 @@ test('computeReportStats: aggregates custom Coffee Shop categories', () => {
   assert.equal(stats.byCategory[0].revenue, 36000);
   assert.equal(stats.byCategory[1].revenue, 0);
   assert.equal(stats.byCategory[2].revenue, 24000);
+});
+
+test('DEFAULT_SETTINGS & validateBackupPayload: storeLogoUrl & showLogoOnReceipt compatibility', () => {
+  assert.equal(DEFAULT_SETTINGS.storeLogoUrl, '');
+  assert.equal(DEFAULT_SETTINGS.showLogoOnReceipt, false);
+
+  const legacySettings = {
+    storeName: 'Warung Lama',
+    storeAddress: 'Jl. Merdeka 1',
+    storePhone: '0812345',
+    bankInfo: '',
+    receiptFooter: 'Makasih',
+    qrisImageUrl: '',
+    printerWidth: 58,
+    deviceId: 'KW-123456',
+    soundEnabled: true,
+    businessType: 'warung',
+    categories: ['Sembako'],
+    features: { wholesale: true, kasbon: true, barcode: true, orderNote: false },
+  };
+  assert.equal(
+    validateBackupPayload({
+      version: 2,
+      exportedAt: '2026-12-25T10:00:00Z',
+      settings: legacySettings,
+      products: [],
+      transactions: [],
+      customers: [],
+      kasbonEntries: [],
+      heldCarts: [],
+    }),
+    true
+  );
 });

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
   BookOpenCheck,
+  Check,
   Moon,
   Package,
   Settings,
@@ -16,7 +17,7 @@ import { BarcodeScannerDialog } from './components/BarcodeScannerDialog.tsx';
 import { KasbonView } from './components/KasbonView.tsx';
 import { PosView } from './components/PosView.tsx';
 import { ProductsView } from './components/ProductsView.tsx';
-import { ReceiptDialog } from './components/ReceiptDialog.tsx';
+import { ReceiptDialog, ReceiptPaper } from './components/ReceiptDialog.tsx';
 import { ReportsView } from './components/ReportsView.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
 import { roundStock } from './core/pos.ts';
@@ -26,7 +27,7 @@ import {
   toggleTheme,
   type ResolvedTheme,
 } from './core/theme.ts';
-import { BUSINESS_PRESETS, DEFAULT_SETTINGS } from './data/seed.ts';
+import { DEFAULT_SETTINGS } from './data/seed.ts';
 import {
   adjustProductStock,
   commitSale,
@@ -85,7 +86,6 @@ export function App() {
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [priceMode, setPriceMode] = useState<PriceMode>('retail');
-  const didInitPriceModeRef = useRef(false);
   const [globalScannerOpen, setGlobalScannerOpen] = useState(false);
   const [prefillBarcode, setPrefillBarcode] = useState('');
 
@@ -94,7 +94,7 @@ export function App() {
     phone?: string;
   } | null>(null);
   const [printPayload, setPrintPayload] = useState<{
-    text: string;
+    tx: SaleTransaction;
     width: 58 | 80;
   } | null>(null);
   const [toast, setToast] = useState('');
@@ -122,15 +122,6 @@ export function App() {
       setKasbonEntries(snap.kasbonEntries);
       setHeldCarts(snap.heldCarts);
       setSettings(snap.settings);
-      if (!didInitPriceModeRef.current) {
-        didInitPriceModeRef.current = true;
-        if (
-          snap.settings.features.wholesale &&
-          snap.settings.businessType === 'grosir'
-        ) {
-          setPriceMode('wholesale');
-        }
-      }
       setLoadError('');
     } catch (err) {
       setLoadError(
@@ -193,8 +184,8 @@ export function App() {
     notify(next.soundEnabled ? 'Suara beep kasir aktif.' : 'Suara beep dimatikan.');
   };
 
-  const handlePrintReceipt = useCallback((text: string, width: 58 | 80) => {
-    setPrintPayload({ text, width });
+  const handlePrintReceipt = useCallback((tx: SaleTransaction, width: 58 | 80) => {
+    setPrintPayload({ tx, width });
     window.setTimeout(() => {
       window.print();
     }, 60);
@@ -241,14 +232,23 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[calc(env(safe-area-inset-top,0px)+68px)] left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] px-4 py-2 text-xs font-bold shadow-lg max-w-[92vw] text-center"
+          className="fixed top-[calc(env(safe-area-inset-top,0px)+68px)] left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1C1C1F] dark:bg-white text-white dark:text-[#111113] pl-2.5 pr-4 py-1.5 text-xs font-bold shadow-[0_12px_28px_rgba(0,0,0,0.22)] max-w-[92vw] inline-flex items-center gap-2"
         >
-          {toast}
+          <span className="h-5 w-5 rounded-full bg-[#E9FF70] text-[#111113] inline-flex items-center justify-center shrink-0">
+            <Check size={12} strokeWidth={3} />
+          </span>
+          <span className="truncate">{toast}</span>
         </div>
       ) : null}
 
       {/* Minimalist Top Bar (Reference Style) */}
-      <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md">
+      <header
+        className={`sticky top-0 z-30 h-16 backdrop-blur-md ${
+          tab === 'kasir'
+            ? 'bg-white/95 dark:bg-[#141417]/95'
+            : 'bg-white/90 dark:bg-[#09090B]/90'
+        }`}
+      >
         <div className="max-w-7xl mx-auto h-full px-3.5 sm:px-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="h-10 w-10 rounded-full bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] inline-flex items-center justify-center shrink-0">
@@ -259,7 +259,7 @@ export function App() {
                 {settings.storeName}
               </strong>
               <span className="block text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                {BUSINESS_PRESETS[settings.businessType].label} •{' '}
+                Warung &amp; Grosir •{' '}
                 {settings.storeAddress || 'Kasir Offline'}
               </span>
             </div>
@@ -414,11 +414,6 @@ export function App() {
             onSaveSettings={async (next) => {
               await saveSettings(next);
               await reloadAll();
-              if (!next.features.wholesale) {
-                setPriceMode('retail');
-              } else if (next.businessType === 'grosir') {
-                setPriceMode('wholesale');
-              }
             }}
             onExportBackup={exportBackupData}
             onRestoreBackup={async (payload: BackupPayload) => {
@@ -493,7 +488,13 @@ export function App() {
           }
           aria-hidden="true"
         >
-          <pre>{printPayload?.text ?? ''}</pre>
+          {printPayload ? (
+            <ReceiptPaper
+              transaction={printPayload.tx}
+              settings={settings}
+              mode="print"
+            />
+          ) : null}
         </div>,
         document.body
       )}

@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Camera,
   Edit3,
-  Eraser,
   Globe,
   ImagePlus,
   Package,
@@ -14,10 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { bindAccessibleValidation } from '../core/formValidation.ts';
-import {
-  compressImageFile,
-  removeLightBackgroundToPng,
-} from '../core/imageCompress.ts';
+import { compressImageFile } from '../core/imageCompress.ts';
 import {
   formatNumber,
   formatRupiah,
@@ -37,7 +33,7 @@ const OPEN_FACTS_BASES = [
 ] as const;
 
 const OPEN_FACTS_FIELDS =
-  'product_name_id,product_name,brands,image_front_small_url,image_front_url,image_small_url,image_url';
+  'product_name_id,product_name,brands,image_front_url,image_url,image_front_small_url,image_small_url';
 
 async function fetchOfficialProductByBarcode(
   code: string
@@ -66,14 +62,21 @@ async function fetchOfficialProductByBarcode(
 
   let resolvedPhoto = parsed.imageUrl;
   if (parsed.imageUrl) {
-    try {
-      const imgRes = await fetch(parsed.imageUrl);
-      if (imgRes.ok) {
+    const fullUrl = parsed.imageUrl.replace(/\.(?:200|400)\.jpg$/i, '.full.jpg');
+    const candidates =
+      fullUrl !== parsed.imageUrl
+        ? [fullUrl, parsed.imageUrl]
+        : [parsed.imageUrl];
+    for (const candidateUrl of candidates) {
+      try {
+        const imgRes = await fetch(candidateUrl);
+        if (!imgRes.ok) continue;
         const blob = await imgRes.blob();
-        resolvedPhoto = await compressImageFile(blob, 260, 0.82);
+        resolvedPhoto = await compressImageFile(blob, 720, 0.9);
+        break;
+      } catch {
+        // Try next candidate or keep official HTTPS URL
       }
-    } catch {
-      // Fall back to direct HTTPS URL if blob fetch/compression fails
     }
   }
 
@@ -174,7 +177,6 @@ export function ProductsView({
   );
   const [scannerOpen, setScannerOpen] = useState(false);
   const [checkingBarcode, setCheckingBarcode] = useState(false);
-  const [removingBg, setRemovingBg] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{
     current: number;
     total: number;
@@ -296,28 +298,11 @@ export function ProductsView({
     e.target.value = '';
     if (!file) return;
     try {
-      const compressed = await compressImageFile(file, 260, 0.82);
+      const compressed = await compressImageFile(file, 720, 0.9);
       setForm((f) => ({ ...f, imageUrl: compressed }));
-      onNotify('Foto produk dikompresi & siap disimpan.');
+      onNotify('Foto produk kualitas tinggi dikompresi & siap disimpan.');
     } catch {
       onNotify('Gagal memproses file gambar.');
-    }
-  };
-
-  const handleRemoveBg = async () => {
-    if (!form.imageUrl) return;
-    setRemovingBg(true);
-    try {
-      const transparentPng = await removeLightBackgroundToPng(
-        form.imageUrl,
-        260
-      );
-      setForm((f) => ({ ...f, imageUrl: transparentPng }));
-      onNotify('Background foto dihapus menjadi PNG transparan.');
-    } catch {
-      onNotify('Gagal menghapus background gambar ini.');
-    } finally {
-      setRemovingBg(false);
     }
   };
 
@@ -626,17 +611,9 @@ export function ProductsView({
                 >
                   <ImagePlus size={15} /> Unggah Foto
                 </button>
-                <button
-                  type="button"
-                  disabled={removingBg}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#E8F1FF] text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-300 text-xs font-bold cursor-pointer disabled:opacity-50"
-                  onClick={() => void handleRemoveBg()}
-                >
-                  <Eraser size={15} /> {removingBg ? 'Memproses...' : 'Hapus BG (PNG)'}
-                </button>
               </div>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                Kompres otomatis 260px; Hapus BG cocok untuk latar polos/terang.
+                Foto kualitas tinggi tersimpan lokal (maks. 720px).
               </p>
               <input
                 ref={cameraPhotoInputRef}
