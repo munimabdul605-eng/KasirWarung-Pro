@@ -66,15 +66,26 @@ jobs:
           name: KasirWarung-Pro-debug-apk
           path: KasirWarung-Pro-debug.apk
 
+      - name: Check Release Keystore availability
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Decode Release Keystore (jika secrets tersedia)
-        if: ${{ secrets.ANDROID_KEYSTORE != '' }}
+        if: steps.keystore.outputs.available == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
 
       - name: Build Signed Release APK
-        if: ${{ secrets.ANDROID_KEYSTORE != '' }}
+        if: steps.keystore.outputs.available == 'true'
         working-directory: android
         env:
           KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -88,12 +99,12 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Rename Release APK
-        if: ${{ secrets.ANDROID_KEYSTORE != '' }}
+        if: steps.keystore.outputs.available == 'true'
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk KasirWarung-Pro-release.apk
 
       - name: Upload Signed Release APK Artifact
-        if: ${{ secrets.ANDROID_KEYSTORE != '' }}
+        if: steps.keystore.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: KasirWarung-Pro-release-apk
