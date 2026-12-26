@@ -950,3 +950,75 @@ export function computeScannerBox(
   );
   return { width, height };
 }
+
+/** Hasilkan opsi pecahan tunai pintar (> total) agar kasir tidak perlu ketik nominal manual. */
+export function buildQuickCashOptions(total: number, maxCount = 7): number[] {
+  const safeTotal = roundMoney(Number.isFinite(total) ? total : 0);
+  if (safeTotal <= 0) return [];
+
+  const candidates = new Set<number>();
+  for (const step of [5000, 10000, 20000, 50000, 100000]) {
+    const rounded = Math.ceil(safeTotal / step) * step;
+    if (rounded > safeTotal) candidates.add(rounded);
+  }
+  for (const bill of [2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000]) {
+    if (bill > safeTotal) candidates.add(bill);
+  }
+  if (candidates.size < 3) {
+    const next100k = Math.ceil((safeTotal + 1) / 100000) * 100000;
+    candidates.add(next100k);
+    candidates.add(next100k + 50000);
+    candidates.add(next100k + 100000);
+  }
+
+  return Array.from(candidates)
+    .filter((v) => v > safeTotal)
+    .sort((a, b) => a - b)
+    .slice(0, maxCount);
+}
+
+export interface BankAccountEntry {
+  provider: string;
+  accountNumber: string;
+  accountHolder: string;
+}
+
+/** Parse string daftar rekening/e-wallet (`Provider Nomor a.n. Nama • ...`) menjadi entri terstruktur. */
+export function parseBankAccounts(raw: string): BankAccountEntry[] {
+  if (!raw || !raw.trim()) return [];
+  return raw
+    .split(/\r?\n|\s*[•|;]\s*/)
+    .map((segment) => segment.trim())
+    .filter(Boolean)
+    .map((segment) => {
+      const [headRaw, holderRaw] = segment.split(/\s+a\.?n\.?\s+/i);
+      const head = (headRaw || '').trim();
+      const accountHolder = (holderRaw || '').trim();
+      const match = head.match(/^(.+?)\s+([0-9][0-9\- ]{4,})$/);
+      if (match) {
+        return {
+          provider: match[1].trim(),
+          accountNumber: match[2].trim(),
+          accountHolder,
+        };
+      }
+      return { provider: head, accountNumber: '', accountHolder };
+    });
+}
+
+/** Gabungkan daftar rekening/e-wallet terstruktur kembali ke format string `bankInfo`. */
+export function serializeBankAccounts(
+  accounts: ReadonlyArray<BankAccountEntry>
+): string {
+  return accounts
+    .map((acc) => {
+      const provider = acc.provider.trim();
+      const num = acc.accountNumber.trim();
+      const holder = acc.accountHolder.trim();
+      if (!provider && !num && !holder) return '';
+      const head = [provider, num].filter(Boolean).join(' ');
+      return holder ? `${head} a.n. ${holder}`.trim() : head;
+    })
+    .filter(Boolean)
+    .join(' • ');
+}

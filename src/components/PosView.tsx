@@ -469,7 +469,6 @@ export function PosView({
     onHoldCart: () => void handleHoldCart(),
     onResumeHeld: (h: HeldCart) => void handleResumeHeld(h),
     onDeleteHeld: (id: string) => void onDeleteHeldCart(id),
-    onChangeDiscount: setDiscount,
     onChangePaymentMethod: (method: PaymentMethod) => {
       setPaymentMethod(method);
       if (method === 'cash' && !cashReceived) {
@@ -1008,8 +1007,9 @@ export function PosView({
         title="Keranjang &amp; Pembayaran"
         onClose={() => setMobileCartOpen(false)}
         variant="sheet"
+        bodyScrollable={false}
       >
-        <CartPanel {...cartPanelProps} />
+        <CartPanel {...cartPanelProps} inSheet />
       </ModalDialog>
     </div>
   );

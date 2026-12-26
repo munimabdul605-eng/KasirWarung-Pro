@@ -21,7 +21,13 @@ import {
 import { compressImageFile } from '../core/imageCompress.ts';
 import { formatLicenseSummary } from '../core/license.ts';
 import { saveOrDownloadTextFile } from '../core/nativeBridge.ts';
-import { formatDateTimeID, validateBackupPayload } from '../core/pos.ts';
+import {
+  formatDateTimeID,
+  parseBankAccounts,
+  serializeBankAccounts,
+  validateBackupPayload,
+  type BankAccountEntry,
+} from '../core/pos.ts';
 import { WARUNG_FEATURES } from '../data/seed.ts';
 import type { ClearDataScope } from '../db.ts';
 import {
@@ -101,6 +107,9 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [activeSection, setActiveSection] = useState<SettingsSection | null>(null);
   const [form, setForm] = useState<StoreSettings>(settings);
+  const [bankAccounts, setBankAccounts] = useState<BankAccountEntry[]>(() =>
+    parseBankAccounts(settings.bankInfo)
+  );
   const [newCategory, setNewCategory] = useState('');
   const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
   const [confirmAction, setConfirmAction] = useState<DataConfirmAction | null>(null);
@@ -112,6 +121,7 @@ export function SettingsView({
 
   useEffect(() => {
     setForm(settings);
+    setBankAccounts(parseBankAccounts(settings.bankInfo));
   }, [settings]);
 
   useEffect(() => {
@@ -119,6 +129,7 @@ export function SettingsView({
     registerBackHandler(() => {
       if (activeSection !== null) {
         setForm(settings);
+        setBankAccounts(parseBankAccounts(settings.bankInfo));
         setNewCategory('');
         setActiveSection(null);
         return true;
@@ -130,6 +141,7 @@ export function SettingsView({
 
   const openSection = (section: SettingsSection) => {
     setForm(settings);
+    setBankAccounts(parseBankAccounts(settings.bankInfo));
     setNewCategory('');
     setActiveSection(section);
     window.scrollTo({ top: 0 });
@@ -137,6 +149,7 @@ export function SettingsView({
 
   const closeSection = () => {
     setForm(settings);
+    setBankAccounts(parseBankAccounts(settings.bankInfo));
     setNewCategory('');
     setActiveSection(null);
   };
@@ -238,7 +251,11 @@ export function SettingsView({
     try {
       const compressed = await compressImageFile(file, 480, 0.85);
       await persistBusinessSettings(
-        { ...form, qrisImageUrl: compressed },
+        {
+          ...form,
+          bankInfo: serializeBankAccounts(bankAccounts),
+          qrisImageUrl: compressed,
+        },
         'Foto QRIS disimpan.'
       );
     } catch {
@@ -302,7 +319,10 @@ export function SettingsView({
       title: 'Pembayaran & QRIS',
       summary: [
         settings.qrisImageUrl ? 'QRIS aktif' : 'QRIS belum diatur',
-        settings.bankInfo ? 'Transfer aktif' : '',
+        (() => {
+          const count = parseBankAccounts(settings.bankInfo).length;
+          return count > 0 ? `${count} rekening/e-wallet` : '';
+        })(),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -520,9 +540,13 @@ export function SettingsView({
 
           {activeSection === 'pembayaran' ? (
             <form
-              onSubmit={(e) =>
-                void handleSectionSave(e, 'Pengaturan pembayaran disimpan.')
-              }
+              onSubmit={(e) => {
+                e.preventDefault();
+                void persistBusinessSettings(
+                  { ...form, bankInfo: serializeBankAccounts(bankAccounts) },
+                  'Pengaturan pembayaran disimpan.'
+                );
+              }}
               className="rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 sm:p-5 space-y-4"
             >
               <div className="rounded-[18px] bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 p-3.5 flex items-center justify-between gap-3">
@@ -562,7 +586,11 @@ export function SettingsView({
                       className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 cursor-pointer"
                       onClick={() =>
                         void persistBusinessSettings(
-                          { ...form, qrisImageUrl: '' },
+                          {
+                            ...form,
+                            bankInfo: serializeBankAccounts(bankAccounts),
+                            qrisImageUrl: '',
+                          },
                           'Foto QRIS dihapus.'
                         )
                       }
@@ -580,18 +608,125 @@ export function SettingsView({
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="set-bank-info" className="block text-xs font-bold mb-1">
-                  Rekening / E-Wallet
-                </label>
-                <input
-                  id="set-bank-info"
-                  type="text"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
-                  placeholder="BCA 1234567890 a.n. Nama Toko"
-                  value={form.bankInfo}
-                  onChange={(e) => setForm((s) => ({ ...s, bankInfo: e.target.value }))}
-                />
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F7F7F1]">
+                    Rekening / E-Wallet
+                  </span>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 min-h-[32px] px-3 rounded-full bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
+                    onClick={() =>
+                      setBankAccounts((prev) => [
+                        ...prev,
+                        { provider: '', accountNumber: '', accountHolder: '' },
+                      ])
+                    }
+                  >
+                    <Plus size={14} /> Tambah
+                  </button>
+                </div>
+
+                {bankAccounts.length === 0 ? (
+                  <div className="rounded-[18px] bg-white/70 dark:bg-[#1D2024]/70 border border-dashed border-[#C9D0D6] dark:border-[#C9D0D6]/20 p-4 text-center text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
+                    Belum ada rekening atau e-wallet. Ketuk &ldquo;+ Tambah&rdquo; untuk menambahkan.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {bankAccounts.map((acc, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-[18px] bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/50 dark:border-[#C9D0D6]/10 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#6F7780] dark:text-[#C9D0D6]/75">
+                            Opsi {idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Hapus opsi ${idx + 1}`}
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 cursor-pointer"
+                            onClick={() =>
+                              setBankAccounts((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label
+                              htmlFor={`bank-provider-${idx}`}
+                              className="block text-[11px] font-bold text-[#6F7780] dark:text-[#C9D0D6]/80 mb-0.5"
+                            >
+                              Nama Bank / E-Wallet
+                            </label>
+                            <input
+                              id={`bank-provider-${idx}`}
+                              type="text"
+                              className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-[#F7F7F1] dark:bg-[#141618] text-sm font-semibold"
+                              placeholder="BCA, BRI, DANA, GoPay..."
+                              value={acc.provider}
+                              onChange={(e) =>
+                                setBankAccounts((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, provider: e.target.value } : item
+                                  )
+                                )
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`bank-number-${idx}`}
+                              className="block text-[11px] font-bold text-[#6F7780] dark:text-[#C9D0D6]/80 mb-0.5"
+                            >
+                              Nomor Rekening / HP
+                            </label>
+                            <input
+                              id={`bank-number-${idx}`}
+                              type="text"
+                              className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-[#F7F7F1] dark:bg-[#141618] text-sm font-semibold tabular-nums"
+                              placeholder="1234567890 / 0812..."
+                              value={acc.accountNumber}
+                              onChange={(e) =>
+                                setBankAccounts((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, accountNumber: e.target.value } : item
+                                  )
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`bank-holder-${idx}`}
+                            className="block text-[11px] font-bold text-[#6F7780] dark:text-[#C9D0D6]/80 mb-0.5"
+                          >
+                            Atas Nama (opsional)
+                          </label>
+                          <input
+                            id={`bank-holder-${idx}`}
+                            type="text"
+                            className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-[#F7F7F1] dark:bg-[#141618] text-sm"
+                            placeholder="Nama pemilik rekening / toko"
+                            value={acc.accountHolder}
+                            onChange={(e) =>
+                              setBankAccounts((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, accountHolder: e.target.value } : item
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end">

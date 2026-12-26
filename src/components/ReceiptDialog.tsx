@@ -444,9 +444,9 @@ export function ReceiptDialog({
       size="sm"
       frameless
     >
-      <div className="bg-[#C9D0D6]/35 dark:bg-[#0A0A0A] p-3.5 sm:p-4 space-y-3">
+      <div className="bg-[#C9D0D6]/35 dark:bg-[#0A0A0A] flex flex-col max-h-[92dvh] min-h-0 overflow-hidden overscroll-contain">
         {/* Top Floating Pill Header (Invoice.jpg Reference) */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-3.5 sm:px-4 pt-3.5 sm:pt-4 pb-2.5">
           <button
             type="button"
             aria-label="Tutup struk"
@@ -476,23 +476,25 @@ export function ReceiptDialog({
           </button>
         </div>
 
-        {/* Physical Paper Sheet with Folded Top-Right Corner & Store Kop */}
-        <div className="relative invoice-paper bg-white dark:bg-[#141618] rounded-tl-[20px] rounded-bl-[20px] px-4 pt-4 pb-8 shadow-[0_6px_24px_rgba(10,10,10,0.06)]">
-          {/* Folded Corner Flap */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 h-7 w-7 rounded-bl-[6px] bg-[#C9D0D6] dark:bg-[#1D2024] shadow-[-2px_2px_6px_rgba(10,10,10,0.08)]"
-          />
+        {/* Physical Paper Sheet with Folded Top-Right Corner & Store Kop (Scrollable Middle Zone) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-4 pb-5">
+          <div className="relative invoice-paper bg-white dark:bg-[#141618] rounded-tl-[20px] rounded-bl-[20px] px-4 pt-4 pb-6 shadow-[0_6px_24px_rgba(10,10,10,0.06)]">
+            {/* Folded Corner Flap */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 h-7 w-7 rounded-bl-[6px] bg-[#C9D0D6] dark:bg-[#1D2024] shadow-[-2px_2px_6px_rgba(10,10,10,0.08)]"
+            />
 
-          <ReceiptPaper
-            transaction={transaction}
-            settings={settings}
-            mode="preview"
-          />
+            <ReceiptPaper
+              transaction={transaction}
+              settings={settings}
+              mode="preview"
+            />
+          </div>
         </div>
 
-        {/* Overlapping Floating Bottom Summary & Primary Print Card */}
-        <div className="-mt-6 relative z-10 rounded-[26px] bg-[#F7F7F1] dark:bg-[#141618] p-4 shadow-[0_-8px_28px_rgba(10,10,10,0.12)] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 space-y-3.5 text-[#0A0A0A] dark:text-[#F7F7F1]">
+        {/* Overlapping Floating Bottom Summary & Primary Print Card (Pinned Bottom Zone) */}
+        <div className="shrink-0 mx-3.5 sm:mx-4 mb-3.5 sm:mb-4 -mt-4 relative z-10 max-h-[58dvh] overflow-y-auto overscroll-contain rounded-[26px] bg-[#F7F7F1] dark:bg-[#141618] p-4 shadow-[0_-8px_28px_rgba(10,10,10,0.12)] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 space-y-3.5 text-[#0A0A0A] dark:text-[#F7F7F1]">
           <div className="w-8 h-1 rounded-full bg-[#C9D0D6] dark:bg-[#6F7780]/50 mx-auto" />
 
           <div className="flex items-start justify-between gap-2">
@@ -682,36 +684,36 @@ export function ReceiptDialog({
                 {androidNative ? (
                   <button
                     type="button"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer"
                     onClick={() => onPrint(transaction, settings.printerWidth)}
                   >
-                    <Printer size={14} /> PDF / USB
+                    <Printer size={14} className="shrink-0" /> PDF / USB
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={btBusy}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
                     onClick={() => void handleBluetoothPrint()}
                   >
-                    <Bluetooth size={14} /> {btBusy ? 'Cetak...' : 'ESC/POS BT'}
+                    <Bluetooth size={14} className="shrink-0" /> {btBusy ? 'Cetak...' : 'ESC/POS BT'}
                   </button>
                 )}
 
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer"
                   onClick={() => void handleShareReceipt()}
                 >
-                  <Share2 size={14} /> Bagikan
+                  <Share2 size={14} className="shrink-0" /> Bagikan
                 </button>
 
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer"
                   onClick={() => void handleCopy()}
                 >
-                  <Copy size={14} /> RawBT
+                  <Copy size={14} className="shrink-0" /> RawBT
                 </button>
               </div>
 

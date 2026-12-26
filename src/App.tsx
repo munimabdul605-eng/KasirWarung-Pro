@@ -209,7 +209,7 @@ export function App() {
 
   useEffect(() => {
     if (!licenseState.checked || !licenseState.record || splashDone) return;
-    const timer = window.setTimeout(() => setSplashDone(true), 650);
+    const timer = window.setTimeout(() => setSplashDone(true), 1750);
     return () => window.clearTimeout(timer);
   }, [licenseState.checked, licenseState.record, splashDone]);
 
@@ -330,7 +330,6 @@ export function App() {
     return (
       <FirstLaunchGate
         deviceId={settings.deviceId}
-        soundEnabled={settings.soundEnabled}
         onActivated={async (record) => {
           await saveSettings({ ...settings, license: record });
           setLicenseState({ checked: true, record });

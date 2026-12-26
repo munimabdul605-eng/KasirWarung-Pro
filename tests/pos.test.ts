@@ -12,6 +12,7 @@ import {
 } from '../src/core/nativeBridge.ts';
 import {
   buildEscPosBytes,
+  buildQuickCashOptions,
   buildSaleItems,
   buildTransactionsCsv,
   buildWhatsAppKasbonUrl,
@@ -25,11 +26,13 @@ import {
   generateDeviceId,
   generateReceiptNo,
   mergeBarcodeLookupResults,
+  parseBankAccounts,
   parseNominalInput,
   parseOpenFoodFactsProduct,
   resolveItemPricing,
   restoreStockForVoid,
   sanitizeIndoPhone,
+  serializeBankAccounts,
   validateBackupPayload,
   validateCheckout,
 } from '../src/core/pos.ts';
@@ -646,4 +649,54 @@ test('Google Sheets license client: validates format, device lock, 2-device cap 
     assert.equal(limited.devices?.length, 2);
     assert.equal(limited.swapsRemaining, 3);
   }
+});
+
+test('buildQuickCashOptions: produces smart Rupiah denominations strictly above total', () => {
+  assert.deepEqual(buildQuickCashOptions(0), []);
+  assert.deepEqual(buildQuickCashOptions(3500), [
+    5000, 10000, 20000, 50000, 100000, 200000, 500000,
+  ]);
+  assert.deepEqual(buildQuickCashOptions(21000), [
+    25000, 30000, 40000, 50000, 100000, 200000, 500000,
+  ]);
+  assert.deepEqual(buildQuickCashOptions(50000), [60000, 100000, 200000, 500000]);
+  assert.deepEqual(buildQuickCashOptions(650000), [
+    660000, 700000, 750000, 800000,
+  ]);
+});
+
+test('parseBankAccounts & serializeBankAccounts: round-trips structured bank and e-wallet entries', () => {
+  assert.deepEqual(parseBankAccounts(''), []);
+  const parsed = parseBankAccounts(
+    'BCA 1234567890 a.n. Warung Berkah • DANA 0812-3456-7890'
+  );
+  assert.deepEqual(parsed, [
+    {
+      provider: 'BCA',
+      accountNumber: '1234567890',
+      accountHolder: 'Warung Berkah',
+    },
+    {
+      provider: 'DANA',
+      accountNumber: '0812-3456-7890',
+      accountHolder: '',
+    },
+  ]);
+
+  const multiWord = parseBankAccounts('Bank BRI 0012-0100-4567 a.n. Budi');
+  assert.deepEqual(multiWord, [
+    {
+      provider: 'Bank BRI',
+      accountNumber: '0012-0100-4567',
+      accountHolder: 'Budi',
+    },
+  ]);
+
+  assert.equal(
+    serializeBankAccounts([
+      ...parsed,
+      { provider: '  ', accountNumber: '', accountHolder: '' },
+    ]),
+    'BCA 1234567890 a.n. Warung Berkah • DANA 0812-3456-7890'
+  );
 });

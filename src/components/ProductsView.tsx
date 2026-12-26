@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Camera,
+  ChevronDown,
   Edit3,
   Globe,
   ImagePlus,
@@ -173,6 +174,7 @@ export function ProductsView({
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [wholesaleOpen, setWholesaleOpen] = useState(false);
   const [form, setForm] = useState<ProductFormState>(() =>
     emptyProductForm('', settings.categories[0] || 'Sembako')
   );
@@ -271,6 +273,19 @@ export function ProductsView({
     handleLookupBarcode,
     settings.categories,
   ]);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    setWholesaleOpen(
+      Boolean(
+        form.id &&
+          (parseNominalInput(form.wholesalePrice) > 0 ||
+            parseNominalInput(form.packPrice) > 0)
+      )
+    );
+    // Initialize collapsible section only when opening modal or switching edited product
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formOpen, form.id]);
 
   useEffect(() => {
     if (!formOpen) {
@@ -586,318 +601,355 @@ export function ProductsView({
         onClose={() => setFormOpen(false)}
         preventLightDismiss
         size="lg"
+        bodyScrollable={false}
       >
-        <form ref={formRef} onSubmit={handleSubmitForm} noValidate className="space-y-3.5">
-          <div className="flex items-center gap-3">
-            <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-[16px] product-stage p-1.5 border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 shrink-0">
-              <img
-                src={form.imageUrl}
-                alt="Preview produk"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="flex-1 min-w-0 space-y-1.5">
-              <div className="grid grid-cols-2 gap-1.5 sm:inline-grid sm:gap-2">
-                <button
-                  type="button"
-                  aria-label="Ambil foto dengan kamera"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold whitespace-nowrap cursor-pointer"
-                  onClick={() => cameraPhotoInputRef.current?.click()}
-                >
-                  <Camera size={14} className="shrink-0" /> <span>Kamera</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Unggah foto dari galeri"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-bold whitespace-nowrap cursor-pointer"
-                  onClick={() => photoInputRef.current?.click()}
-                >
-                  <ImagePlus size={14} className="shrink-0" /> <span>Galeri</span>
-                </button>
-              </div>
-              <p className="text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75">
-                Foto kualitas tinggi tersimpan lokal (maks. 720px).
-              </p>
-              <input
-                ref={cameraPhotoInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="visually-hidden"
-                onChange={handlePhotoUpload}
-              />
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                className="visually-hidden"
-                onChange={handlePhotoUpload}
-              />
-            </div>
-          </div>
-
-          {settings.features.barcode ? (
-            <div>
-              <label htmlFor="prod-barcode" className="block text-xs font-bold mb-1">
-                Barcode (opsional)
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <input
-                  id="prod-barcode"
-                  type="text"
-                  className="flex-1 min-w-[160px] min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                  placeholder="899..."
-                  value={form.barcode}
-                  onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
+        <form
+          ref={formRef}
+          onSubmit={handleSubmitForm}
+          noValidate
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
+        >
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:p-5 space-y-2.5">
+            <div className="flex items-center gap-3">
+              <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-[16px] product-stage p-1.5 border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 shrink-0">
+                <img
+                  src={form.imageUrl}
+                  alt="Preview produk"
+                  className="w-full h-full object-contain"
                 />
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3.5 rounded-full bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A] text-xs font-bold cursor-pointer"
-                  onClick={() => setScannerOpen(true)}
-                >
-                  <Camera size={15} /> Scan
-                </button>
-                <button
-                  type="button"
-                  disabled={checkingBarcode}
-                  className="inline-flex items-center gap-1 min-h-[42px] px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-xs font-bold cursor-pointer disabled:opacity-50"
-                  onClick={() => void handleLookupBarcode()}
-                >
-                  <Globe size={15} /> {checkingBarcode ? 'Mencari...' : 'Cek Barcode'}
-                </button>
               </div>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="prod-name" className="block text-xs font-bold mb-1">
-                Nama Barang *
-              </label>
-              <input
-                id="prod-name"
-                type="text"
-                required
-                minLength={2}
-                data-error="prod-name-err"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
-                placeholder="Contoh: Beras Ramos 1kg"
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              />
-              <div id="prod-name-err" className="error-msg">
-                <AlertCircle size={13} /> Nama barang minimal 2 karakter.
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="prod-cat" className="block text-xs font-bold mb-1">
-                Kategori
-              </label>
-              <select
-                id="prod-cat"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
-                value={form.category}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    category: e.target.value as ProductCategory,
-                  }))
-                }
-              >
-                {Array.from(new Set([...settings.categories, form.category]))
-                  .filter(Boolean)
-                  .map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div>
-              <label htmlFor="prod-unit" className="block text-xs font-bold mb-1">
-                Satuan *
-              </label>
-              <input
-                id="prod-unit"
-                type="text"
-                required
-                data-error="prod-unit-err"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
-                value={form.unit}
-                onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
-              />
-              <div id="prod-unit-err" className="error-msg">
-                <AlertCircle size={13} /> Isi satuan dasar.
+              <div className="flex-1 min-w-0 space-y-1">
+                <div className="grid grid-cols-2 gap-1.5 sm:inline-grid sm:gap-2">
+                  <button
+                    type="button"
+                    aria-label="Ambil foto dengan kamera"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                    onClick={() => cameraPhotoInputRef.current?.click()}
+                  >
+                    <Camera size={14} className="shrink-0" /> <span>Kamera</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Unggah foto dari galeri"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 sm:px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-bold whitespace-nowrap cursor-pointer"
+                    onClick={() => photoInputRef.current?.click()}
+                  >
+                    <ImagePlus size={14} className="shrink-0" /> <span>Galeri</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75">
+                  Foto kualitas tinggi tersimpan lokal (maks. 720px).
+                </p>
+                <input
+                  ref={cameraPhotoInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="visually-hidden"
+                  onChange={handlePhotoUpload}
+                />
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="visually-hidden"
+                  onChange={handlePhotoUpload}
+                />
               </div>
             </div>
 
-            <div>
-              <label htmlFor="prod-cost" className="block text-xs font-bold mb-1">
-                Harga Modal *
-              </label>
-              <input
-                id="prod-cost"
-                type="text"
-                inputMode="numeric"
-                required
-                placeholder="0"
-                data-error="prod-cost-err"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                value={form.costPrice}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    costPrice: formatNominalInput(e.target.value),
-                  }))
-                }
-              />
-              <div id="prod-cost-err" className="error-msg">
-                <AlertCircle size={13} /> Minimal 0.
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="prod-retail" className="block text-xs font-bold mb-1">
-                Harga Ecer *
-              </label>
-              <input
-                id="prod-retail"
-                type="text"
-                inputMode="numeric"
-                required
-                pattern=".*[1-9].*"
-                placeholder="0"
-                data-error="prod-retail-err"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                value={form.retailPrice}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    retailPrice: formatNominalInput(e.target.value),
-                  }))
-                }
-              />
-              <div id="prod-retail-err" className="error-msg">
-                <AlertCircle size={13} /> Harus &gt; 0.
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="prod-stock" className="block text-xs font-bold mb-1">
-                Stok *
-              </label>
-              <input
-                id="prod-stock"
-                type="number"
-                required
-                step="any"
-                data-error="prod-stock-err"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                value={form.stock}
-                onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
-              />
-              <div id="prod-stock-err" className="error-msg">
-                <AlertCircle size={13} /> Masukkan angka stok.
-              </div>
-            </div>
-          </div>
-
-          {settings.features.wholesale ? (
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {settings.features.barcode ? (
               <div>
-                <label htmlFor="prod-ws-price" className="block text-xs font-bold mb-1">
-                  Harga Grosir
+                <label htmlFor="prod-barcode" className="block text-xs font-bold mb-1">
+                  Barcode (opsional)
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    id="prod-barcode"
+                    type="text"
+                    className="flex-1 min-w-0 min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                    placeholder="899..."
+                    value={form.barcode}
+                    onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
+                  />
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={() => setScannerOpen(true)}
+                  >
+                    <Camera size={14} className="shrink-0" /> Scan
+                  </button>
+                  <button
+                    type="button"
+                    disabled={checkingBarcode}
+                    aria-label="Cek barcode online"
+                    className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                    onClick={() => void handleLookupBarcode()}
+                  >
+                    <Globe size={14} className="shrink-0" />{' '}
+                    {checkingBarcode ? '...' : 'Cek'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="prod-name" className="block text-xs font-bold mb-1">
+                  Nama Barang *
                 </label>
                 <input
-                  id="prod-ws-price"
+                  id="prod-name"
                   type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                  value={form.wholesalePrice}
+                  required
+                  minLength={2}
+                  data-error="prod-name-err"
+                  className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
+                  placeholder="Contoh: Beras Ramos 1kg"
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                />
+                <div id="prod-name-err" className="error-msg">
+                  <AlertCircle size={13} /> Nama barang minimal 2 karakter.
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="prod-cat" className="block text-xs font-bold mb-1">
+                  Kategori
+                </label>
+                <select
+                  id="prod-cat"
+                  className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
+                  value={form.category}
                   onChange={(e) =>
                     setForm((f) => ({
                       ...f,
-                      wholesalePrice: formatNominalInput(e.target.value),
+                      category: e.target.value as ProductCategory,
                     }))
                   }
-                />
+                >
+                  {Array.from(new Set([...settings.categories, form.category]))
+                    .filter(Boolean)
+                    .map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                </select>
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div>
-                <label htmlFor="prod-ws-min" className="block text-xs font-bold mb-1">
-                  Min. Grosir
+                <label htmlFor="prod-unit" className="block text-xs font-bold mb-1">
+                  Satuan *
                 </label>
                 <input
-                  id="prod-ws-min"
-                  type="number"
-                  min="1"
-                  step="any"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                  value={form.wholesaleMin}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, wholesaleMin: e.target.value }))
-                  }
-                />
-              </div>
-              <div>
-                <label htmlFor="prod-pack-name" className="block text-xs font-bold mb-1">
-                  Satuan Pack
-                </label>
-                <input
-                  id="prod-pack-name"
+                  id="prod-unit"
                   type="text"
-                  placeholder="Dus / Renteng"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
-                  value={form.packUnitName}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, packUnitName: e.target.value }))
-                  }
+                  required
+                  data-error="prod-unit-err"
+                  className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
+                  value={form.unit}
+                  onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
                 />
+                <div id="prod-unit-err" className="error-msg">
+                  <AlertCircle size={13} /> Isi satuan dasar.
+                </div>
               </div>
+
               <div>
-                <label htmlFor="prod-pack-size" className="block text-xs font-bold mb-1">
-                  Isi per Pack
+                <label htmlFor="prod-cost" className="block text-xs font-bold mb-1">
+                  Harga Modal *
                 </label>
                 <input
-                  id="prod-pack-size"
-                  type="number"
-                  min="1"
-                  step="any"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                  value={form.packSize}
-                  onChange={(e) => setForm((f) => ({ ...f, packSize: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label htmlFor="prod-pack-price" className="block text-xs font-bold mb-1">
-                  Harga Pack
-                </label>
-                <input
-                  id="prod-pack-price"
+                  id="prod-cost"
                   type="text"
                   inputMode="numeric"
+                  required
                   placeholder="0"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
-                  value={form.packPrice}
+                  data-error="prod-cost-err"
+                  className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                  value={form.costPrice}
                   onChange={(e) =>
                     setForm((f) => ({
                       ...f,
-                      packPrice: formatNominalInput(e.target.value),
+                      costPrice: formatNominalInput(e.target.value),
                     }))
                   }
                 />
+                <div id="prod-cost-err" className="error-msg">
+                  <AlertCircle size={13} /> Minimal 0.
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="prod-retail" className="block text-xs font-bold mb-1">
+                  Harga Ecer *
+                </label>
+                <input
+                  id="prod-retail"
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  pattern=".*[1-9].*"
+                  placeholder="0"
+                  data-error="prod-retail-err"
+                  className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                  value={form.retailPrice}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      retailPrice: formatNominalInput(e.target.value),
+                    }))
+                  }
+                />
+                <div id="prod-retail-err" className="error-msg">
+                  <AlertCircle size={13} /> Harus &gt; 0.
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="prod-stock" className="block text-xs font-bold mb-1">
+                  Stok *
+                </label>
+                <input
+                  id="prod-stock"
+                  type="number"
+                  required
+                  step="any"
+                  data-error="prod-stock-err"
+                  className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                  value={form.stock}
+                  onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
+                />
+                <div id="prod-stock-err" className="error-msg">
+                  <AlertCircle size={13} /> Masukkan angka stok.
+                </div>
               </div>
             </div>
-          ) : null}
 
-          <div className="flex justify-end gap-2 pt-2">
+            {settings.features.wholesale ? (
+              <div className="rounded-2xl border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 bg-white/60 dark:bg-[#1D2024]/50 overflow-hidden">
+                <button
+                  type="button"
+                  aria-expanded={wholesaleOpen}
+                  onClick={() => setWholesaleOpen((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-[#0A0A0A] dark:text-[#F7F7F1] cursor-pointer"
+                >
+                  <span>
+                    Harga Grosir &amp; Pack{' '}
+                    <span className="font-normal text-[#6F7780] dark:text-[#C9D0D6]/70">
+                      (opsional)
+                    </span>
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    className={`shrink-0 text-[#6F7780] transition-transform ${
+                      wholesaleOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {wholesaleOpen ? (
+                  <div className="px-3 pb-3 pt-1 space-y-2 border-t border-[#C9D0D6]/40 dark:border-[#C9D0D6]/10">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="prod-ws-price" className="block text-xs font-bold mb-1">
+                          Harga Grosir
+                        </label>
+                        <input
+                          id="prod-ws-price"
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="0"
+                          className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                          value={form.wholesalePrice}
+                          onChange={(e) =>
+                            setForm((f) => ({
+                              ...f,
+                              wholesalePrice: formatNominalInput(e.target.value),
+                            }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="prod-ws-min" className="block text-xs font-bold mb-1">
+                          Min. Grosir
+                        </label>
+                        <input
+                          id="prod-ws-min"
+                          type="number"
+                          min="1"
+                          step="any"
+                          className="w-full min-h-[38px] px-3 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                          value={form.wholesaleMin}
+                          onChange={(e) =>
+                            setForm((f) => ({ ...f, wholesaleMin: e.target.value }))
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label htmlFor="prod-pack-name" className="block text-xs font-bold mb-1">
+                          Satuan Pack
+                        </label>
+                        <input
+                          id="prod-pack-name"
+                          type="text"
+                          placeholder="Dus / Renteng"
+                          className="w-full min-h-[38px] px-2.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm"
+                          value={form.packUnitName}
+                          onChange={(e) =>
+                            setForm((f) => ({ ...f, packUnitName: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="prod-pack-size" className="block text-xs font-bold mb-1">
+                          Isi / Pack
+                        </label>
+                        <input
+                          id="prod-pack-size"
+                          type="number"
+                          min="1"
+                          step="any"
+                          className="w-full min-h-[38px] px-2.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                          value={form.packSize}
+                          onChange={(e) => setForm((f) => ({ ...f, packSize: e.target.value }))}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="prod-pack-price" className="block text-xs font-bold mb-1">
+                          Harga Pack
+                        </label>
+                        <input
+                          id="prod-pack-price"
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="0"
+                          className="w-full min-h-[38px] px-2.5 rounded-xl border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+                          value={form.packPrice}
+                          onChange={(e) =>
+                            setForm((f) => ({
+                              ...f,
+                              packPrice: formatNominalInput(e.target.value),
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="shrink-0 flex justify-end gap-2 px-4 py-3 sm:px-5 border-t border-[#C9D0D6]/50 dark:border-[#C9D0D6]/15 bg-[#F7F7F1] dark:bg-[#141618]">
             <button
               type="button"
-              className="min-h-[42px] px-4 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-sm font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-sm font-semibold cursor-pointer"
               onClick={() => setFormOpen(false)}
             >
               Batal
@@ -905,7 +957,7 @@ export function ProductsView({
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[42px] px-5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-sm font-extrabold cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] px-5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-sm font-extrabold cursor-pointer disabled:opacity-50"
             >
               {saving ? 'Menyimpan...' : 'Simpan Barang'}
             </button>
