@@ -258,11 +258,15 @@ export function ReceiptPaper({
           <div>{settings.receiptFooter}</div>
         ) : null}
         <div className="pt-1 flex justify-center">
-          <TeraLogotype
-            className={`h-[18px] w-auto ${
-              isPrint ? 'text-black' : 'text-[#0A0A0A] dark:text-[#F7F7F1]'
-            }`}
-          />
+          {isPrint ? (
+            <img
+              src="./tera-logotype-print.png"
+              alt="Tera"
+              className="h-[18px] w-auto mx-auto"
+            />
+          ) : (
+            <TeraLogotype className="h-[18px] w-auto text-[#0A0A0A] dark:text-[#F7F7F1]" />
+          )}
         </div>
       </div>
     </div>

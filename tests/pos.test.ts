@@ -217,6 +217,14 @@ test('formatReceiptText & buildEscPosBytes: 58mm/80mm widths and ESC/POS header'
     assert.ok(line.length <= 32, `58mm line too long: ${line}`);
   }
   assert.match(text58, /\(Grosir\)/);
+  assert.equal(text58.trimEnd().endsWith('Tera'), true);
+
+  const textNoBrand = formatReceiptText(
+    tx,
+    { ...DEFAULT_SETTINGS, printerWidth: 58 },
+    false
+  );
+  assert.equal(textNoBrand.trimEnd().endsWith('Tera'), false);
 
   const text80 = formatReceiptText(tx, { ...DEFAULT_SETTINGS, printerWidth: 80 });
   for (const line of text80.split('\n')) {
@@ -228,6 +236,28 @@ test('formatReceiptText & buildEscPosBytes: 58mm/80mm widths and ESC/POS header'
   assert.equal(bytes[1], 0x40);
   assert.equal(bytes[bytes.length - 4], 0x1d);
   assert.equal(bytes[bytes.length - 3], 0x56);
+
+  // Verify GS v 0 raster logotype header + non-zero bitmap payload are embedded
+  let gsVIdx = -1;
+  for (let i = 0; i <= bytes.length - 6; i++) {
+    if (
+      bytes[i] === 0x1d &&
+      bytes[i + 1] === 0x76 &&
+      bytes[i + 2] === 0x30 &&
+      bytes[i + 3] === 0x00 &&
+      bytes[i + 4] === 16 &&
+      bytes[i + 5] === 0
+    ) {
+      gsVIdx = i;
+      break;
+    }
+  }
+  assert.ok(gsVIdx > 0, 'ESC/POS bytes should include GS v 0 raster command');
+  const bitmapSlice = bytes.slice(gsVIdx + 8, gsVIdx + 8 + 16 * 10);
+  assert.ok(
+    bitmapSlice.some((b) => b !== 0),
+    'Embedded Tera logotype raster bitmap should contain non-zero pixels'
+  );
 });
 
 test('sanitizeIndoPhone & WhatsApp URL builders', () => {

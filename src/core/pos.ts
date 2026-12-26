@@ -1,3 +1,4 @@
+import { TERA_LOGOTYPE_ESCPOS_RASTER } from './teraLogotypeEscPos.ts';
 import {
   PRODUCT_CATEGORIES,
   type BackupPayload,
@@ -447,7 +448,8 @@ function centerLine(text: string, width: number): string {
 
 export function formatReceiptText(
   tx: SaleTransaction,
-  settings: StoreSettings
+  settings: StoreSettings,
+  includeTextBrand = true
 ): string {
   const width = settings.printerWidth === 80 ? 48 : 32;
   const sep = '-'.repeat(width);
@@ -503,7 +505,9 @@ export function formatReceiptText(
   if (settings.receiptFooter.trim()) {
     lines.push(centerLine(settings.receiptFooter, width));
   }
-  lines.push(centerLine('Tera', width));
+  if (includeTextBrand) {
+    lines.push(centerLine('Tera', width));
+  }
 
   return lines.join('\n');
 }
@@ -512,16 +516,30 @@ export function buildEscPosBytes(
   tx: SaleTransaction,
   settings: StoreSettings
 ): Uint8Array {
-  const receipt = formatReceiptText(tx, settings) + '\n\n\n';
+  const receipt = formatReceiptText(tx, settings, false) + '\n';
   const encoder = new TextEncoder();
   const body = encoder.encode(receipt);
-  // ESC @ (init), body UTF-8/ASCII, GS V 66 0 (feed & partial cut)
+  const feed = encoder.encode('\n\n\n');
+  // ESC @ (init), body UTF-8/ASCII, GS v 0 Tera logotype raster, feed & GS V 66 0 (partial cut)
   const init = new Uint8Array([0x1b, 0x40]);
   const cut = new Uint8Array([0x1d, 0x56, 0x42, 0x00]);
-  const out = new Uint8Array(init.length + body.length + cut.length);
-  out.set(init, 0);
-  out.set(body, init.length);
-  out.set(cut, init.length + body.length);
+  const out = new Uint8Array(
+    init.length +
+      body.length +
+      TERA_LOGOTYPE_ESCPOS_RASTER.length +
+      feed.length +
+      cut.length
+  );
+  let offset = 0;
+  out.set(init, offset);
+  offset += init.length;
+  out.set(body, offset);
+  offset += body.length;
+  out.set(TERA_LOGOTYPE_ESCPOS_RASTER, offset);
+  offset += TERA_LOGOTYPE_ESCPOS_RASTER.length;
+  out.set(feed, offset);
+  offset += feed.length;
+  out.set(cut, offset);
   return out;
 }
 
