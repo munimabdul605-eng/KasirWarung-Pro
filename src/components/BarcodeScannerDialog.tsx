@@ -1,15 +1,24 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
   Camera,
   CameraOff,
   ImagePlus,
   Keyboard,
+  Loader2,
   PlusCircle,
   Repeat,
   Zap,
 } from 'lucide-react';
 import { playBeep } from '../core/audio.ts';
+import { computeScannerBox } from '../core/pos.ts';
 import { ModalDialog } from './ModalDialog.tsx';
 
 interface BarcodeScannerDialogProps {
@@ -20,6 +29,8 @@ interface BarcodeScannerDialogProps {
   onDetected: (code: string) => boolean | void;
   onRegisterUnregistered?: (code: string) => void;
 }
+
+type CameraState = 'idle' | 'starting' | 'active' | 'error';
 
 const QUICK_TEST_CODES = [
   { label: 'Indomie', code: '089686010947' },
@@ -38,15 +49,18 @@ export function BarcodeScannerDialog({
 }: BarcodeScannerDialogProps) {
   const readerId = useId().replace(/:/g, '_');
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastScanRef = useRef<{ code: string; ts: number }>({ code: '', ts: 0 });
+  const sessionRef = useRef(0);
 
-  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraState, setCameraState] = useState<CameraState>('idle');
+  const [scanBox, setScanBox] = useState<{ width: number; height: number } | null>(
+    null
+  );
   const [continuousMode, setContinuousMode] = useState(false);
   const [manualCode, setManualCode] = useState('');
-  const [statusText, setStatusText] = useState(
-    'Klik Aktifkan Kamera atau tembak barcode lewat scanner USB / input manual.'
-  );
+  const [statusText, setStatusText] = useState('Membuka kamera belakang...');
   const [unregisteredCode, setUnregisteredCode] = useState('');
 
   const continuousRef = useRef(continuousMode);
@@ -55,9 +69,12 @@ export function BarcodeScannerDialog({
   soundRef.current = soundEnabled;
 
   const stopCamera = useCallback(async () => {
+    sessionRef.current += 1;
     const inst = scannerRef.current;
-    if (!inst) return;
     scannerRef.current = null;
+    setScanBox(null);
+    setCameraState('idle');
+    if (!inst) return;
     try {
       await inst.stop();
     } catch {
@@ -68,7 +85,6 @@ export function BarcodeScannerDialog({
     } catch {
       // Ignore cleanup error
     }
-    setCameraActive(false);
   }, []);
 
   const handleDecoded = useCallback(
@@ -104,18 +120,51 @@ export function BarcodeScannerDialog({
     [allowRegisterMissing, onClose, onDetected, stopCamera]
   );
 
+  const waitForReaderWidth = useCallback(
+    async (seq: number): Promise<boolean> => {
+      for (let frame = 0; frame < 30; frame += 1) {
+        if (sessionRef.current !== seq) return false;
+        const el = document.getElementById(readerId);
+        if (el && el.clientWidth > 0) return true;
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
+      }
+      return sessionRef.current === seq;
+    },
+    [readerId]
+  );
+
   const startCamera = useCallback(async () => {
+    await stopCamera();
+    const seq = ++sessionRef.current;
     setUnregisteredCode('');
-    setStatusText('Meminta izin kamera belakang...');
+    setScanBox(null);
+    setCameraState('starting');
+    setStatusText('Membuka kamera belakang...');
+
+    const ready = await waitForReaderWidth(seq);
+    if (!ready || sessionRef.current !== seq) return;
+
     try {
-      await stopCamera();
       const scanner = new Html5Qrcode(readerId, { verbose: false });
-      scannerRef.current = scanner;
       await scanner.start(
         { facingMode: 'environment' },
         {
           fps: 10,
-          qrbox: { width: 240, height: 140 },
+          qrbox: (vw, vh) => {
+            const dims = computeScannerBox(
+              vw,
+              vh,
+              viewportRef.current?.clientHeight || 220
+            );
+            setScanBox((prev) =>
+              prev && prev.width === dims.width && prev.height === dims.height
+                ? prev
+                : dims
+            );
+            return dims;
+          },
         },
         (decodedText) => {
           handleDecoded(decodedText);
@@ -124,16 +173,34 @@ export function BarcodeScannerDialog({
           // Per-frame non-match ignored
         }
       );
-      setCameraActive(true);
-      setStatusText('Kamera aktif. Arahkan garis ke barcode atau QR barang.');
+
+      if (sessionRef.current !== seq) {
+        try {
+          await scanner.stop();
+        } catch {
+          // Ignore stale stop
+        }
+        try {
+          scanner.clear();
+        } catch {
+          // Ignore stale clear
+        }
+        return;
+      }
+
+      scannerRef.current = scanner;
+      setCameraState('active');
+      setStatusText('Arahkan barcode atau QR ke dalam kotak hijau.');
     } catch {
+      if (sessionRef.current !== seq) return;
       scannerRef.current = null;
-      setCameraActive(false);
+      setScanBox(null);
+      setCameraState('error');
       setStatusText(
-        'Kamera tidak dapat dibuka (izin ditolak / tidak tersedia). Gunakan Scan Foto atau input manual.'
+        'Kamera tidak dapat dibuka (izin ditolak / tidak tersedia). Gunakan foto atau input manual.'
       );
     }
-  }, [handleDecoded, readerId, stopCamera]);
+  }, [handleDecoded, readerId, stopCamera, waitForReaderWidth]);
 
   useEffect(() => {
     if (!open) {
@@ -142,11 +209,11 @@ export function BarcodeScannerDialog({
       setUnregisteredCode('');
       return;
     }
-    setStatusText('Klik Aktifkan Kamera atau gunakan input manual / USB scanner.');
+    void startCamera();
     return () => {
       void stopCamera();
     };
-  }, [open, stopCamera]);
+  }, [open, startCamera, stopCamera]);
 
   const handleGalleryScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -164,6 +231,7 @@ export function BarcodeScannerDialog({
       handleDecoded(result);
     } catch {
       playBeep('error', soundRef.current);
+      setCameraState('error');
       setStatusText('Barcode tidak terbaca dari foto tersebut.');
     }
   };
@@ -176,6 +244,8 @@ export function BarcodeScannerDialog({
     handleDecoded(code);
   };
 
+  const isCameraOn = cameraState === 'active' || cameraState === 'starting';
+
   return (
     <ModalDialog
       open={open}
@@ -185,55 +255,92 @@ export function BarcodeScannerDialog({
       }}
       size="md"
     >
-      <div className="space-y-3.5">
-        <div className="relative overflow-hidden rounded-[22px] bg-[#0A0A0A] min-h-[210px] border border-[#C9D0D6]/20">
-          <div id={readerId} className="w-full min-h-[210px]" />
-          {cameraActive ? (
+      <div className="space-y-3">
+        <div
+          ref={viewportRef}
+          className="relative overflow-hidden rounded-[22px] bg-[#0A0A0A] h-[220px] sm:h-[240px] flex items-center justify-center border border-[#C9D0D6]/20"
+        >
+          <div id={readerId} className="kw-qr-reader w-full shrink-0" />
+
+          {cameraState === 'active' && scanBox ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-0.5 bg-[#C7FF2E] shadow-[0_0_12px_#C7FF2E] scan-laser-line"
-            />
-          ) : (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-[#C9D0D6]/75 p-4 text-center">
-              <Camera size={28} />
-              <p className="text-xs max-w-xs">{statusText}</p>
+              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
+              style={
+                {
+                  width: `${scanBox.width}px`,
+                  height: `${scanBox.height}px`,
+                  '--scan-travel': `${Math.max(12, scanBox.height - 14)}px`,
+                } as CSSProperties
+              }
+            >
+              <span className="absolute top-0 left-0 h-6 w-6 rounded-tl-xl border-t-[3px] border-l-[3px] border-[#C7FF2E]" />
+              <span className="absolute top-0 right-0 h-6 w-6 rounded-tr-xl border-t-[3px] border-r-[3px] border-[#C7FF2E]" />
+              <span className="absolute bottom-0 left-0 h-6 w-6 rounded-bl-xl border-b-[3px] border-l-[3px] border-[#C7FF2E]" />
+              <span className="absolute bottom-0 right-0 h-6 w-6 rounded-br-xl border-b-[3px] border-r-[3px] border-[#C7FF2E]" />
+              <div className="absolute inset-x-2.5 top-0 h-[2px] rounded-full bg-[#C7FF2E] shadow-[0_0_10px_#C7FF2E,0_0_2px_#FFFFFF] scan-laser-line" />
             </div>
-          )}
+          ) : null}
+
+          {cameraState !== 'active' ? (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#0A0A0A]/90 text-[#C9D0D6]/85 p-4 text-center">
+              {cameraState === 'starting' ? (
+                <Loader2 size={26} className="animate-spin text-[#C7FF2E]" />
+              ) : cameraState === 'error' ? (
+                <CameraOff size={26} className="text-[#C9D0D6]/75" />
+              ) : (
+                <Camera size={26} className="text-[#C9D0D6]/75" />
+              )}
+              <p className="text-xs max-w-xs leading-relaxed">{statusText}</p>
+              {cameraState !== 'starting' ? (
+                <button
+                  type="button"
+                  className="mt-0.5 inline-flex items-center gap-1.5 min-h-[36px] px-4 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
+                  onClick={() => void startCamera()}
+                >
+                  <Camera size={14} />
+                  {cameraState === 'error' ? 'Coba Lagi' : 'Aktifkan Kamera'}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
-            className={`inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-bold cursor-pointer ${
-              cameraActive
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full text-xs font-bold cursor-pointer ${
+              isCameraOn
                 ? 'bg-[#DC2626] text-white hover:bg-rose-700'
                 : 'bg-[#C7FF2E] text-[#0A0A0A] hover:bg-[#B8F020]'
             }`}
-            onClick={() => (cameraActive ? void stopCamera() : void startCamera())}
+            onClick={() => (isCameraOn ? void stopCamera() : void startCamera())}
           >
-            {cameraActive ? <CameraOff size={16} /> : <Camera size={16} />}
-            {cameraActive ? 'Matikan Kamera' : 'Aktifkan Kamera'}
+            {isCameraOn ? <CameraOff size={14} /> : <Camera size={14} />}
+            <span>{isCameraOn ? 'Matikan' : 'Kamera'}</span>
           </button>
 
           <button
             type="button"
-            className="inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-full text-sm font-semibold bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full text-xs font-semibold bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] cursor-pointer"
             onClick={() => fileInputRef.current?.click()}
           >
-            <ImagePlus size={16} /> Scan dari Foto
+            <ImagePlus size={14} />
+            <span>Dari Foto</span>
           </button>
 
           <button
             type="button"
             aria-pressed={continuousMode}
-            className={`inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-full text-sm font-semibold border cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-full text-xs font-semibold border cursor-pointer ${
               continuousMode
                 ? 'bg-[#0A0A0A] text-[#C7FF2E] border-[#0A0A0A] dark:bg-[#C7FF2E] dark:text-[#0A0A0A] dark:border-[#C7FF2E]'
                 : 'border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-[#6F7780] dark:text-[#C9D0D6]'
             }`}
             onClick={() => setContinuousMode((v) => !v)}
           >
-            <Repeat size={15} /> Scan Beruntun
+            <Repeat size={14} />
+            <span>Beruntun</span>
           </button>
 
           <input
@@ -245,7 +352,11 @@ export function BarcodeScannerDialog({
           />
         </div>
 
-        <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">{statusText}</p>
+        {cameraState === 'active' ? (
+          <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
+            {statusText}
+          </p>
+        ) : null}
 
         {unregisteredCode && onRegisterUnregistered ? (
           <div className="flex items-center justify-between gap-3 rounded-[18px] bg-[#C7FF2E]/25 dark:bg-[#C7FF2E]/15 border border-[#C7FF2E]/50 p-3">
@@ -284,15 +395,14 @@ export function BarcodeScannerDialog({
             <input
               id="manual-barcode-input"
               type="text"
-              className="flex-1 min-h-[44px] px-4 rounded-full border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
+              className="flex-1 min-h-[42px] px-4 rounded-full border border-[#C9D0D6]/70 dark:border-[#C9D0D6]/15 bg-white dark:bg-[#1D2024] text-sm tabular-nums"
               placeholder="Tempel atau ketik barcode, tekan Enter..."
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
-              autoFocus
             />
             <button
               type="submit"
-              className="min-h-[44px] px-5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-sm font-extrabold cursor-pointer"
+              className="min-h-[42px] px-5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-sm font-extrabold cursor-pointer"
             >
               Pakai
             </button>

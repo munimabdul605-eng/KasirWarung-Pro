@@ -32,6 +32,7 @@ import {
 } from '../core/pos.ts';
 import type { SaleTransaction, StoreSettings } from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
+import { TeraLogotype } from './TeraBrand.tsx';
 
 interface ReceiptPaperProps {
   transaction: SaleTransaction;
@@ -256,7 +257,13 @@ export function ReceiptPaper({
         {settings.receiptFooter.trim() ? (
           <div>{settings.receiptFooter}</div>
         ) : null}
-        <div className="font-medium">KasirWarung Pro</div>
+        <div className="pt-1 flex justify-center">
+          <TeraLogotype
+            className={`h-[18px] w-auto ${
+              isPrint ? 'text-black' : 'text-[#0A0A0A] dark:text-[#F7F7F1]'
+            }`}
+          />
+        </div>
       </div>
     </div>
   );

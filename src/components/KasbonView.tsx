@@ -119,8 +119,8 @@ export function KasbonView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-extrabold tracking-tight text-[#0A0A0A] dark:text-[#F7F7F1]">
             Buku Kasbon
           </h1>
@@ -130,10 +130,10 @@ export function KasbonView({
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-sm font-extrabold cursor-pointer"
+          className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
           onClick={() => setAddOpen(true)}
         >
-          <UserPlus size={16} /> Pelanggan
+          <UserPlus size={15} /> Pelanggan
         </button>
       </div>
 
@@ -164,7 +164,7 @@ export function KasbonView({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="inline-flex rounded-full bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/50 dark:border-[#C9D0D6]/15 p-1">
+        <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex rounded-full bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/50 dark:border-[#C9D0D6]/15 p-1">
           {(
             [
               ['all', 'Semua'],
@@ -175,7 +175,7 @@ export function KasbonView({
             <button
               key={key}
               type="button"
-              className={`min-h-[34px] px-3.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+              className={`min-h-[34px] px-3 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                 statusFilter === key
                   ? 'bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#C7FF2E] dark:text-[#0A0A0A]'
                   : 'text-[#6F7780] dark:text-[#C9D0D6]'
@@ -202,14 +202,14 @@ export function KasbonView({
                 key={c.id}
                 className="rounded-[22px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 space-y-3"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
-                        {c.name}
-                      </h2>
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm font-extrabold leading-snug text-[#0A0A0A] dark:text-[#F7F7F1]">
+                      {c.name}
+                    </h2>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           hasDebt
                             ? 'bg-[#0A0A0A] text-[#C7FF2E] dark:bg-[#1D2024] dark:text-[#C7FF2E]'
                             : 'bg-[#C7FF2E] text-[#0A0A0A]'
@@ -217,15 +217,17 @@ export function KasbonView({
                       >
                         {hasDebt ? 'Belum Lunas' : 'Lunas'}
                       </span>
+                      <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75 tabular-nums truncate">
+                        {c.phone || 'Belum ada nomor WA'}
+                      </p>
                     </div>
-                    <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75 tabular-nums mt-0.5">
-                      {c.phone || 'Belum ada nomor WA'}
-                    </p>
                   </div>
-                  <div className="rounded-2xl bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 px-3 py-1.5 text-right tabular-nums">
-                    <span className="block text-[10px] text-[#6F7780]">Sisa Kasbon</span>
+                  <div className="shrink-0 rounded-2xl bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 px-3 py-1.5 text-right tabular-nums">
+                    <span className="block text-[10px] text-[#6F7780] whitespace-nowrap">
+                      Sisa Kasbon
+                    </span>
                     <strong
-                      className={`text-base font-extrabold ${
+                      className={`block text-sm sm:text-base font-extrabold whitespace-nowrap ${
                         hasDebt
                           ? 'text-[#DC2626] dark:text-rose-400'
                           : 'text-[#0A0A0A] dark:text-[#C7FF2E]'
@@ -236,48 +238,56 @@ export function KasbonView({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {hasDebt ? (
-                    <>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
-                        onClick={() => {
-                          setPayTarget(c);
-                          setPayAmount(formatNominalInput(c.debtBalance));
-                          setPayNote('');
-                          setPayError('');
-                        }}
-                      >
-                        <Wallet size={14} /> Bayar Cicilan
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#0A0A0A] text-[#C7FF2E] hover:bg-[#1D2024] dark:bg-[#1D2024] dark:text-[#C7FF2E] dark:border dark:border-[#C9D0D6]/15 text-xs font-bold cursor-pointer"
-                        onClick={() =>
-                          window.open(
-                            buildWhatsAppKasbonUrl(c, settings),
-                            '_blank',
-                            'noopener,noreferrer'
-                          )
-                        }
-                      >
-                        <MessageCircle size={14} /> Tagih WA
-                      </button>
-                    </>
-                  ) : (
+                {hasDebt ? (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Bayar cicilan"
+                      className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                      onClick={() => {
+                        setPayTarget(c);
+                        setPayAmount(formatNominalInput(c.debtBalance));
+                        setPayNote('');
+                        setPayError('');
+                      }}
+                    >
+                      <Wallet size={14} className="shrink-0" /> Bayar
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-full bg-[#0A0A0A] text-[#C7FF2E] hover:bg-[#1D2024] dark:bg-[#1D2024] dark:text-[#C7FF2E] dark:border dark:border-[#C9D0D6]/15 text-xs font-bold whitespace-nowrap cursor-pointer"
+                      onClick={() =>
+                        window.open(
+                          buildWhatsAppKasbonUrl(c, settings),
+                          '_blank',
+                          'noopener,noreferrer'
+                        )
+                      }
+                    >
+                      <MessageCircle size={14} className="shrink-0" /> Tagih WA
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 text-xs font-bold whitespace-nowrap hover:bg-[#F7F7F1] dark:hover:bg-[#25292E] cursor-pointer"
+                      onClick={() => setHistoryTarget(c)}
+                    >
+                      <History size={14} className="shrink-0" /> Riwayat
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0A0A0A] dark:text-[#C7FF2E]">
                       <CheckCircle2 size={14} /> Saldo Bersih
                     </span>
-                  )}
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 text-xs font-bold hover:bg-[#F7F7F1] dark:hover:bg-[#25292E] cursor-pointer"
-                    onClick={() => setHistoryTarget(c)}
-                  >
-                    <History size={14} /> Riwayat
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 text-xs font-bold whitespace-nowrap hover:bg-[#F7F7F1] dark:hover:bg-[#25292E] cursor-pointer"
+                      onClick={() => setHistoryTarget(c)}
+                    >
+                      <History size={14} className="shrink-0" /> Riwayat
+                    </button>
+                  </div>
+                )}
               </article>
             );
           })}

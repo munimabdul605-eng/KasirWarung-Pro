@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "id.kasirwarung.pro"
+    namespace = "id.tera.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "id.kasirwarung.pro"
+        applicationId "id.tera.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

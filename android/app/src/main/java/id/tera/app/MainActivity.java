@@ -1,4 +1,4 @@
-package id.kasirwarung.pro;
+package id.tera.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

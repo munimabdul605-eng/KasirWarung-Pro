@@ -1,4 +1,4 @@
-package id.kasirwarung.pro;
+package id.tera.app;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -18,6 +18,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.WebView;
 import androidx.core.content.ContextCompat;
@@ -35,6 +36,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -54,10 +56,39 @@ import java.util.UUID;
 public class KasirNativePlugin extends Plugin {
 
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+    private static final String DEVICE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    @PluginMethod
+    public void getDeviceFingerprint(PluginCall call) {
+        JSObject out = new JSObject();
+        try {
+            String androidId = Settings.Secure.getString(
+                getContext().getContentResolver(),
+                Settings.Secure.ANDROID_ID
+            );
+            if (androidId == null || androidId.trim().isEmpty()) {
+                out.put("deviceId", "");
+                call.resolve(out);
+                return;
+            }
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(("tera-device-v1:" + androidId.trim()).getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder("TR-");
+            for (int i = 0; i < 8; i++) {
+                int idx = (digest[i] & 0xFF) % DEVICE_ALPHABET.length();
+                sb.append(DEVICE_ALPHABET.charAt(idx));
+            }
+            out.put("deviceId", sb.toString());
+            call.resolve(out);
+        } catch (Exception e) {
+            out.put("deviceId", "");
+            call.resolve(out);
+        }
+    }
 
     @PluginMethod
     public void printWebView(PluginCall call) {
-        final String jobName = call.getString("jobName", "Struk KasirWarung");
+        final String jobName = call.getString("jobName", "Struk Tera");
         if (getActivity() == null) {
             call.reject("Aktivitas Android tidak tersedia.");
             return;

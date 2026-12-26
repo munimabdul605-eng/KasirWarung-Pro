@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 08v Barcode Pulse bars centered inside Android 66dp Adaptive Icon safe zone -->
+    <path
+        android:fillColor="#0A0A0A"
+        android:pathData="M34.37,33h4.22v16.72h-4.22z M31.56,56.46h4.22v16.72h-4.22z M41.76,30.71h7.04v19.01h-7.04z M38.95,56.46h7.04v19.01h-7.04z M53.48,30.71h3.87v19.01h-3.87z M50.67,56.46h3.87v19.01h-3.87z M61.40,30.71h7.74v19.01h-7.74z M58.59,56.46h7.74v19.01h-7.74z M72.66,33h4.22v16.72h-4.22z M69.85,56.46h4.22v16.72h-4.22z" />
+</vector>

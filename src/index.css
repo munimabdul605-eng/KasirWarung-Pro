@@ -178,19 +178,55 @@ dialog::backdrop {
   animation: cartSlideDelete 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Animated scanner laser line */
+/* Animated scanner laser line & hide default html5-qrcode corner bars */
+.kw-qr-reader #qr-shaded-region > div {
+  display: none !important;
+}
+
 @keyframes scanLaser {
   0%,
   100% {
-    transform: translateY(12px);
+    transform: translateY(6px);
   }
   50% {
-    transform: translateY(170px);
+    transform: translateY(var(--scan-travel, 120px));
   }
 }
 
 .scan-laser-line {
-  animation: scanLaser 2.2s ease-in-out infinite;
+  animation: scanLaser 2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes splashProgress {
+  0% {
+    width: 18%;
+    transform: translateX(0%);
+  }
+  60% {
+    width: 68%;
+    transform: translateX(35%);
+  }
+  100% {
+    width: 18%;
+    transform: translateX(0%);
+  }
+}
+
+.splash-progress-fill {
+  animation: splashProgress 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-laser-line {
+    animation: none;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .splash-progress-fill {
+    animation: none;
+    width: 65%;
+  }
 }
 
 /* Thermal Print */

@@ -589,28 +589,30 @@ export function ProductsView({
       >
         <form ref={formRef} onSubmit={handleSubmitForm} noValidate className="space-y-3.5">
           <div className="flex items-center gap-3">
-            <div className="h-20 w-24 rounded-[16px] product-stage p-1.5 border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 shrink-0">
+            <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-[16px] product-stage p-1.5 border border-[#C9D0D6]/60 dark:border-[#C9D0D6]/15 shrink-0">
               <img
                 src={form.imageUrl}
                 alt="Preview produk"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap gap-2">
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <div className="grid grid-cols-2 gap-1.5 sm:inline-grid sm:gap-2">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
+                  aria-label="Ambil foto dengan kamera"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold whitespace-nowrap cursor-pointer"
                   onClick={() => cameraPhotoInputRef.current?.click()}
                 >
-                  <Camera size={15} /> Foto Kamera
+                  <Camera size={14} className="shrink-0" /> <span>Kamera</span>
                 </button>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-xs font-bold cursor-pointer"
+                  aria-label="Unggah foto dari galeri"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 hover:bg-[#EAECE8] dark:hover:bg-[#25292E] text-xs font-bold whitespace-nowrap cursor-pointer"
                   onClick={() => photoInputRef.current?.click()}
                 >
-                  <ImagePlus size={15} /> Unggah Foto
+                  <ImagePlus size={14} className="shrink-0" /> <span>Galeri</span>
                 </button>
               </div>
               <p className="text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75">

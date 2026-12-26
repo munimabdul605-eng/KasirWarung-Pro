@@ -1,4 +1,4 @@
-name: Build Android APK (KasirWarung Pro)
+name: Build Android APK (Tera)
 
 on:
   push:
@@ -55,13 +55,13 @@ jobs:
 
       - name: Rename Debug APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk KasirWarung-Pro-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk Tera-debug.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KasirWarung-Pro-debug-apk
-          path: KasirWarung-Pro-debug.apk
+          name: Tera-debug-apk
+          path: Tera-debug.apk
 
       - name: Check Release Keystore availability
         id: keystore
@@ -98,11 +98,11 @@ jobs:
       - name: Rename Release APK
         if: steps.keystore.outputs.available == 'true'
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk KasirWarung-Pro-release.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Tera-release.apk
 
       - name: Upload Signed Release APK Artifact
         if: steps.keystore.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: KasirWarung-Pro-release-apk
-          path: KasirWarung-Pro-release.apk
+          name: Tera-release-apk
+          path: Tera-release.apk

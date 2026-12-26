@@ -29,6 +29,7 @@ export function createDefaultSettings(): StoreSettings {
     showLogoOnReceipt: false,
     printerWidth: 58,
     deviceId: generateDeviceId(),
+    license: null,
     soundEnabled: true,
     businessType: 'warung',
     categories: [...PRODUCT_CATEGORIES],

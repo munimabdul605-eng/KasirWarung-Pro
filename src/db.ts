@@ -95,6 +95,35 @@ function normalizeSettings(raw?: Partial<StoreSettings>): StoreSettings {
     showLogoOnReceipt: raw?.showLogoOnReceipt ?? false,
     printerWidth: raw?.printerWidth === 80 ? 80 : 58,
     deviceId: raw?.deviceId || defaults.deviceId,
+    license:
+      raw?.license && typeof raw.license === 'object' && raw.license.code
+        ? {
+            code: String(raw.license.code).trim().toUpperCase(),
+            deviceId: String(raw.license.deviceId || raw?.deviceId || '')
+              .trim()
+              .toUpperCase(),
+            buyerName:
+              typeof raw.license.buyerName === 'string'
+                ? raw.license.buyerName.trim()
+                : undefined,
+            maxDevice:
+              Number(raw.license.maxDevice) >= 1
+                ? Math.floor(Number(raw.license.maxDevice))
+                : 2,
+            activeCount:
+              Number(raw.license.activeCount) >= 1
+                ? Math.floor(Number(raw.license.activeCount))
+                : 1,
+            activatedAt:
+              typeof raw.license.activatedAt === 'string'
+                ? raw.license.activatedAt
+                : new Date().toISOString(),
+            lastVerifiedAt:
+              typeof raw.license.lastVerifiedAt === 'string'
+                ? raw.license.lastVerifiedAt
+                : new Date().toISOString(),
+          }
+        : null,
     soundEnabled: raw?.soundEnabled ?? true,
     businessType: 'warung',
     categories,
@@ -171,8 +200,17 @@ function sortSnapshot(snap: AppDatabaseSnapshot): AppDatabaseSnapshot {
   };
 }
 
-async function seedDexie(db: KasirWarungDB): Promise<void> {
+async function seedDexie(
+  db: KasirWarungDB,
+  preserved?: { deviceId?: string; license?: StoreSettings['license'] }
+): Promise<void> {
   const defaultSettings = createDefaultSettings();
+  if (preserved?.deviceId) {
+    defaultSettings.deviceId = preserved.deviceId;
+  }
+  if (preserved?.license) {
+    defaultSettings.license = preserved.license;
+  }
   await db.transaction(
     'rw',
     [db.products, db.customers, db.kasbonEntries, db.settings],
@@ -560,10 +598,19 @@ export async function restoreBackupData(payload: BackupPayload): Promise<void> {
   );
 }
 
-export async function resetDemoData(): Promise<void> {
+export type ClearDataScope = 'operations' | 'all';
+
+export async function clearStoreData(scope: ClearDataScope): Promise<void> {
   if (useLocalStorageFallback) {
-    localStorage.removeItem(FALLBACK_KEY);
-    readFallback();
+    const snap = readFallback();
+    writeFallback({
+      products: scope === 'all' ? [] : snap.products,
+      transactions: [],
+      customers: [],
+      kasbonEntries: [],
+      heldCarts: [],
+      settings: snap.settings,
+    });
     return;
   }
 
@@ -579,6 +626,55 @@ export async function resetDemoData(): Promise<void> {
       db.settings,
     ],
     async () => {
+      const existingSettings = await db.settings.get('main');
+      await Promise.all([
+        scope === 'all' ? db.products.clear() : Promise.resolve(),
+        db.transactions.clear(),
+        db.customers.clear(),
+        db.kasbonEntries.clear(),
+        db.heldCarts.clear(),
+      ]);
+      // Pastikan settings record tetap ada agar initAndLoadStore tidak re-seed data demo saat reload
+      if (!existingSettings) {
+        await db.settings.put({ id: 'main', ...normalizeSettings(existingSettings) });
+      }
+    }
+  );
+}
+
+export async function resetDemoData(): Promise<void> {
+  if (useLocalStorageFallback) {
+    const prev = readFallback().settings;
+    localStorage.removeItem(FALLBACK_KEY);
+    const fresh = readFallback();
+    writeFallback({
+      ...fresh,
+      settings: {
+        ...fresh.settings,
+        deviceId: prev.deviceId,
+        license: prev.license ?? null,
+      },
+    });
+    return;
+  }
+
+  const db = getDb();
+  let preserved: { deviceId?: string; license?: StoreSettings['license'] } | undefined;
+  await db.transaction(
+    'rw',
+    [
+      db.products,
+      db.transactions,
+      db.customers,
+      db.kasbonEntries,
+      db.heldCarts,
+      db.settings,
+    ],
+    async () => {
+      const prevSettings = await db.settings.get('main');
+      preserved = prevSettings
+        ? { deviceId: prevSettings.deviceId, license: prevSettings.license ?? null }
+        : undefined;
       await Promise.all([
         db.products.clear(),
         db.transactions.clear(),
@@ -589,5 +685,5 @@ export async function resetDemoData(): Promise<void> {
       ]);
     }
   );
-  await seedDexie(db);
+  await seedDexie(db, preserved);
 }

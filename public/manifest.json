@@ -1,7 +1,7 @@
 {
-  "name": "KasirWarung Pro",
-  "short_name": "KasirWarung",
-  "description": "Aplikasi kasir offline-first untuk warung sembako dan toko grosir.",
+  "name": "Tera",
+  "short_name": "Tera",
+  "description": "Tera — Aplikasi kasir & pembukuan offline-first untuk warung sembako dan toko grosir.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F7F7F1",
@@ -11,7 +11,13 @@
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

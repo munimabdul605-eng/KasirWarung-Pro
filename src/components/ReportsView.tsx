@@ -146,7 +146,7 @@ export function ReportsView({
     const csv = buildTransactionsCsv(transactions);
     const stamp = new Date().toISOString().slice(0, 10);
     const res = await saveOrDownloadTextFile(
-      `laporan-kasirwarung-${stamp}.csv`,
+      `laporan-tera-${stamp}.csv`,
       csv,
       'text/csv;charset=utf-8'
     );

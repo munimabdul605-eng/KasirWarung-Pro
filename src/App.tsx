@@ -8,19 +8,25 @@ import {
   Package,
   Settings,
   ShoppingCart,
-  Store,
   Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { BarcodeScannerDialog } from './components/BarcodeScannerDialog.tsx';
 import { KasbonView } from './components/KasbonView.tsx';
+import { FirstLaunchGate, SplashReturningView } from './components/LaunchFlow.tsx';
 import { PosView } from './components/PosView.tsx';
 import { ProductsView } from './components/ProductsView.tsx';
 import { ReceiptDialog, ReceiptPaper } from './components/ReceiptDialog.tsx';
 import { ReportsView } from './components/ReportsView.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
-import { printReceiptHtml } from './core/nativeBridge.ts';
+import { TeraIconMark } from './components/TeraBrand.tsx';
+import {
+  deactivateLicenseOnline,
+  isLocalLicenseValidForDevice,
+  verifyLicenseOnline,
+} from './core/license.ts';
+import { getNativeDeviceId, printReceiptHtml } from './core/nativeBridge.ts';
 import { roundStock } from './core/pos.ts';
 import {
   getResolvedTheme,
@@ -31,6 +37,7 @@ import {
 import { DEFAULT_SETTINGS } from './data/seed.ts';
 import {
   adjustProductStock,
+  clearStoreData,
   commitSale,
   deleteHeldCart,
   deleteProduct,
@@ -45,6 +52,7 @@ import {
   upsertCustomer,
   upsertProduct,
   voidSale,
+  type ClearDataScope,
 } from './db.ts';
 import type {
   BackupPayload,
@@ -52,6 +60,7 @@ import type {
   Customer,
   HeldCart,
   KasbonEntry,
+  LicenseRecord,
   PriceMode,
   Product,
   SaleTransaction,
@@ -84,6 +93,11 @@ export function App() {
   const [kasbonEntries, setKasbonEntries] = useState<KasbonEntry[]>([]);
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
+  const [licenseState, setLicenseState] = useState<{
+    checked: boolean;
+    record: LicenseRecord | null;
+  }>({ checked: false, record: null });
+  const [splashDone, setSplashDone] = useState(false);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [priceMode, setPriceMode] = useState<PriceMode>('retail');
@@ -156,17 +170,34 @@ export function App() {
   const reloadAll = useCallback(async () => {
     try {
       const snap = await initAndLoadStore();
+      let effectiveSettings = snap.settings;
+      const nativeId = await getNativeDeviceId();
+      if (nativeId && nativeId !== effectiveSettings.deviceId) {
+        effectiveSettings = { ...effectiveSettings, deviceId: nativeId };
+        await saveSettings(effectiveSettings);
+      }
+      const localRecord = isLocalLicenseValidForDevice(
+        effectiveSettings.license,
+        effectiveSettings.deviceId
+      )
+        ? effectiveSettings.license ?? null
+        : null;
       setProducts(snap.products);
       setTransactions(snap.transactions);
       setCustomers(snap.customers);
       setKasbonEntries(snap.kasbonEntries);
       setHeldCarts(snap.heldCarts);
-      setSettings(snap.settings);
+      setSettings(effectiveSettings);
+      setLicenseState({
+        checked: true,
+        record: localRecord,
+      });
       setLoadError('');
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Gagal memuat database lokal.'
       );
+      setLicenseState({ checked: true, record: null });
     } finally {
       setLoading(false);
     }
@@ -175,6 +206,39 @@ export function App() {
   useEffect(() => {
     void reloadAll();
   }, [reloadAll]);
+
+  useEffect(() => {
+    if (!licenseState.checked || !licenseState.record || splashDone) return;
+    const timer = window.setTimeout(() => setSplashDone(true), 650);
+    return () => window.clearTimeout(timer);
+  }, [licenseState.checked, licenseState.record, splashDone]);
+
+  // Silent background verification against Google Sheet when online
+  useEffect(() => {
+    const rec = licenseState.record;
+    if (!rec || typeof navigator !== 'undefined' && !navigator.onLine) return;
+    let cancelled = false;
+    void verifyLicenseOnline(rec).then(async (res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        const nextSettings = { ...settings, license: res.record };
+        setSettings(nextSettings);
+        setLicenseState({ checked: true, record: res.record });
+        await saveSettings(nextSettings);
+      } else if (res.revoked) {
+        const cleared = { ...settings, license: null };
+        await saveSettings(cleared);
+        setSettings(cleared);
+        setLicenseState({ checked: true, record: null });
+        notify(res.reason || 'Lisensi dinonaktifkan atau dipindahkan.');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Run only when license code or device binding changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [licenseState.record?.code, licenseState.record?.deviceId]);
 
   useEffect(() => {
     if (tab === 'kasbon' && !settings.features.kasbon) {
@@ -238,19 +302,8 @@ export function App() {
     [notify]
   );
 
-  if (loading) {
-    return (
-      <main className="min-h-dvh bg-[#F7F7F1] dark:bg-[#0A0A0A] grid place-items-center p-6">
-        <div className="rounded-[24px] bg-white dark:bg-[#141618] border border-[#C9D0D6]/50 dark:border-[#C9D0D6]/15 p-6 text-center max-w-xs w-full shadow-xs">
-          <strong className="block text-base font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
-            KasirWarung Pro
-          </strong>
-          <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75 mt-1">
-            Menyiapkan database kasir offline...
-          </p>
-        </div>
-      </main>
-    );
+  if (loading || !licenseState.checked) {
+    return <SplashReturningView message="Menyiapkan database kasir offline..." />;
   }
 
   if (loadError) {
@@ -271,6 +324,26 @@ export function App() {
         </div>
       </main>
     );
+  }
+
+  if (!licenseState.record) {
+    return (
+      <FirstLaunchGate
+        deviceId={settings.deviceId}
+        soundEnabled={settings.soundEnabled}
+        onActivated={async (record) => {
+          await saveSettings({ ...settings, license: record });
+          setLicenseState({ checked: true, record });
+          setSplashDone(true);
+          await reloadAll();
+          notify('Lisensi Tera aktif!');
+        }}
+      />
+    );
+  }
+
+  if (!splashDone) {
+    return <SplashReturningView verified />;
   }
 
   return (
@@ -299,7 +372,7 @@ export function App() {
         <div className="max-w-7xl mx-auto h-16 px-3.5 sm:px-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="h-10 w-10 rounded-full bg-[#C7FF2E] text-[#0A0A0A] inline-flex items-center justify-center shrink-0">
-              <Store size={17} strokeWidth={2.25} />
+              <TeraIconMark className="h-5 w-5" />
             </span>
             <div className="min-w-0">
               <strong className="block text-sm sm:text-[15px] font-extrabold tracking-tight text-[#0A0A0A] dark:text-[#F7F7F1] truncate">
@@ -458,6 +531,7 @@ export function App() {
         {tab === 'atur' ? (
           <SettingsView
             settings={settings}
+            licenseInfo={licenseState.record}
             onSaveSettings={async (next) => {
               await saveSettings(next);
               await reloadAll();
@@ -467,10 +541,28 @@ export function App() {
               await restoreBackupData(payload);
               await reloadAll();
             }}
+            onClearData={async (scope: ClearDataScope) => {
+              await clearStoreData(scope);
+              setCart([]);
+              setActiveReceipt(null);
+              await reloadAll();
+            }}
             onResetDemo={async () => {
               await resetDemoData();
               setCart([]);
+              setActiveReceipt(null);
               await reloadAll();
+            }}
+            onDeactivateLicense={async () => {
+              const rec = licenseState.record;
+              if (rec) {
+                await deactivateLicenseOnline(rec.code, rec.deviceId);
+              }
+              const cleared = { ...settings, license: null };
+              await saveSettings(cleared);
+              setSettings(cleared);
+              setLicenseState({ checked: true, record: null });
+              notify('Lisensi dilepas dari perangkat ini.');
             }}
             onNotify={notify}
             registerBackHandler={(fn) => {

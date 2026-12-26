@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  activateLicenseOnline,
+  isLocalLicenseValidForDevice,
+  isValidTeraCodeFormat,
+  verifyLicenseOnline,
+} from '../src/core/license.ts';
+import {
   bytesToBase64,
   sanitizeExportFilename,
 } from '../src/core/nativeBridge.ts';
@@ -12,6 +18,7 @@ import {
   buildWhatsAppReceiptUrl,
   calculateCartSummary,
   computeReportStats,
+  computeScannerBox,
   deductStockForSale,
   formatNominalInput,
   formatReceiptText,
@@ -534,4 +541,109 @@ test('formatNominalInput & parseNominalInput: formats thousand dots and parses b
   assert.equal(parseNominalInput('0'), 0);
   assert.equal(parseNominalInput('15.000'), 15000);
   assert.equal(parseNominalInput('1.250.000'), 1250000);
+});
+
+test('computeScannerBox: keeps scan reticle compact and centered within cropped viewport', () => {
+  const portrait = computeScannerBox(310, 413, 220);
+  assert.ok(portrait.width >= 50 && portrait.width <= 260);
+  assert.ok(portrait.height >= 50 && portrait.height <= 136);
+  assert.ok(portrait.width <= 310 - 24);
+  assert.ok(portrait.height <= 220 - 24);
+
+  const desktop = computeScannerBox(460, 258, 240);
+  assert.deepEqual(desktop, { width: 260, height: 136 });
+
+  const shortLandscape = computeScannerBox(300, 168, 220);
+  assert.ok(shortLandscape.height >= 50 && shortLandscape.height <= 168);
+
+  const tiny = computeScannerBox(60, 60, 60);
+  assert.ok(tiny.width >= 50 && tiny.width <= 60);
+  assert.ok(tiny.height >= 50 && tiny.height <= 60);
+});
+
+test('Google Sheets license client: validates format, device lock, 2-device cap & offline fallback', async () => {
+  assert.equal(isValidTeraCodeFormat('TERA-AB12-CD34'), true);
+  assert.equal(isValidTeraCodeFormat('tera-ab12-cd34'), true);
+  assert.equal(isValidTeraCodeFormat('INVALID'), false);
+
+  const mockUrl = 'https://script.google.com/macros/s/demo/exec';
+
+  const okFetch = (async () =>
+    new Response(
+      JSON.stringify({
+        ok: true,
+        licenseCode: 'TERA-AB12-CD34',
+        buyerName: 'Toko Berkah',
+        maxDevice: 2,
+        activeCount: 1,
+      }),
+      { status: 200 }
+    )) as typeof fetch;
+
+  const activated = await activateLicenseOnline(
+    'tera-ab12-cd34',
+    'TR-AAA11111',
+    okFetch,
+    mockUrl
+  );
+  assert.equal(activated.ok, true);
+  if (activated.ok) {
+    assert.equal(isLocalLicenseValidForDevice(activated.record, 'TR-AAA11111'), true);
+    assert.equal(isLocalLicenseValidForDevice(activated.record, 'TR-OTHER999'), false);
+
+    const offlineVerify = await verifyLicenseOnline(
+      activated.record,
+      (async () => {
+        throw new Error('offline');
+      }) as typeof fetch,
+      mockUrl
+    );
+    assert.equal(offlineVerify.ok, false);
+    if (!offlineVerify.ok) assert.equal(offlineVerify.revoked, false);
+
+    const replacedVerify = await verifyLicenseOnline(
+      activated.record,
+      (async () =>
+        new Response(
+          JSON.stringify({
+            ok: false,
+            code: 'DEVICE_REPLACED',
+            error: 'Lisensi telah dipindahkan.',
+          }),
+          { status: 200 }
+        )) as typeof fetch,
+      mockUrl
+    );
+    assert.equal(replacedVerify.ok, false);
+    if (!replacedVerify.ok) assert.equal(replacedVerify.revoked, true);
+  }
+
+  const limitFetch = (async () =>
+    new Response(
+      JSON.stringify({
+        ok: false,
+        code: 'DEVICE_LIMIT_REACHED',
+        error: 'Kuota perangkat aktif penuh (2 HP).',
+        maxDevice: 2,
+        swapsRemaining: 3,
+        devices: [
+          { id: 'TR-AAA11111', label: 'HP 1', lastSeenAt: 1000 },
+          { id: 'TR-BBB22222', label: 'HP 2', lastSeenAt: 2000 },
+        ],
+      }),
+      { status: 200 }
+    )) as typeof fetch;
+
+  const limited = await activateLicenseOnline(
+    'TERA-AB12-CD34',
+    'TR-CCC33333',
+    limitFetch,
+    mockUrl
+  );
+  assert.equal(limited.ok, false);
+  if (!limited.ok) {
+    assert.equal(limited.code, 'DEVICE_LIMIT_REACHED');
+    assert.equal(limited.devices?.length, 2);
+    assert.equal(limited.swapsRemaining, 3);
+  }
 });

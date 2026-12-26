@@ -6,6 +6,7 @@ export interface BluetoothPrinterDevice {
 }
 
 interface KasirNativePluginInterface {
+  getDeviceFingerprint(): Promise<{ deviceId: string }>;
   printWebView(options: { jobName: string; widthMm: 58 | 80 }): Promise<void>;
   saveFile(options: {
     filename: string;
@@ -24,6 +25,17 @@ const KasirNative = registerPlugin<KasirNativePluginInterface>('KasirNative');
 
 export function isAndroidNative(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
+export async function getNativeDeviceId(): Promise<string | null> {
+  if (!isAndroidNative()) return null;
+  try {
+    const res = await KasirNative.getDeviceFingerprint();
+    const cleaned = res?.deviceId?.trim().toUpperCase() || '';
+    return cleaned || null;
+  } catch {
+    return null;
+  }
 }
 
 export function sanitizeExportFilename(filename: string): string {

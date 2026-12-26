@@ -1,24 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#09090B" />
-  <rect x="26" y="22" width="60" height="76" rx="10" fill="#ffffff" />
-  <path
-    d="M26 88l8-6 8 6 8-6 8 6 8-6 8 6 8-6 4 3v7c0 5.523-4.477 10-10 10H36c-5.523 0-10-4.477-10-10v-4Z"
-    fill="#e4e4e7"
-  />
-  <rect x="36" y="34" width="40" height="8" rx="4" fill="#09090b" />
-  <rect x="36" y="50" width="24" height="6" rx="3" fill="#71717a" />
-  <rect x="36" y="62" width="32" height="6" rx="3" fill="#d4d4d8" />
-  <rect x="36" y="74" width="20" height="6" rx="3" fill="#d4d4d8" />
-  <circle cx="92" cy="86" r="24" fill="#15803d" stroke="#ffffff" stroke-width="5" />
-  <text
-    x="92"
-    y="93"
-    text-anchor="middle"
-    font-family="system-ui, -apple-system, sans-serif"
-    font-size="22"
-    font-weight="800"
-    fill="#ffffff"
-  >
-    Rp
-  </text>
+  <rect width="128" height="128" rx="30" fill="#C7FF2E" />
+  <rect x="41.15" y="39.59" width="4.92" height="19.46" rx="1.33" fill="#0A0A0A" />
+  <rect x="37.88" y="66.87" width="4.92" height="19.46" rx="1.33" fill="#0A0A0A" />
+  <rect x="49.76" y="36.93" width="8.19" height="22.12" rx="1.33" fill="#0A0A0A" />
+  <rect x="46.48" y="66.87" width="8.19" height="22.12" rx="1.33" fill="#0A0A0A" />
+  <rect x="63.39" y="36.93" width="4.51" height="22.12" rx="1.33" fill="#0A0A0A" />
+  <rect x="60.11" y="66.87" width="4.51" height="22.12" rx="1.33" fill="#0A0A0A" />
+  <rect x="72.60" y="36.93" width="9.01" height="22.12" rx="1.33" fill="#0A0A0A" />
+  <rect x="69.32" y="66.87" width="9.01" height="22.12" rx="1.33" fill="#0A0A0A" />
+  <rect x="85.71" y="39.59" width="4.92" height="19.46" rx="1.33" fill="#0A0A0A" />
+  <rect x="82.43" y="66.87" width="4.92" height="19.46" rx="1.33" fill="#0A0A0A" />
 </svg>

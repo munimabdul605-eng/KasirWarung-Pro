@@ -503,7 +503,7 @@ export function formatReceiptText(
   if (settings.receiptFooter.trim()) {
     lines.push(centerLine(settings.receiptFooter, width));
   }
-  lines.push(centerLine('KasirWarung Pro', width));
+  lines.push(centerLine('Tera', width));
 
   return lines.join('\n');
 }
@@ -924,4 +924,29 @@ export function mergeBarcodeLookupResults(
     if (name && imageUrl) break;
   }
   return { name, imageUrl };
+}
+
+/** Hitung ukuran kotak scan agar pas di viewport kamera yang terpotong rapi dan tetap >= 50px untuk html5-qrcode. */
+export function computeScannerBox(
+  viewfinderWidth: number,
+  viewfinderHeight: number,
+  viewportHeight: number
+): { width: number; height: number } {
+  const safeVw = Math.max(50, Math.floor(viewfinderWidth));
+  const safeVh = Math.max(50, Math.floor(viewfinderHeight));
+  const visibleH = Math.max(
+    50,
+    Math.min(safeVh, Math.floor(viewportHeight || safeVh))
+  );
+  const maxW = Math.max(50, safeVw - 24);
+  const maxH = Math.max(50, visibleH - 24);
+  const width = Math.min(
+    safeVw,
+    Math.max(50, Math.min(260, Math.floor(safeVw * 0.78), maxW))
+  );
+  const height = Math.min(
+    safeVh,
+    Math.max(50, Math.min(136, Math.floor(visibleH * 0.62), maxH))
+  );
+  return { width, height };
 }

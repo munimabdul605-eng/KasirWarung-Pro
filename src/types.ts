@@ -114,6 +114,16 @@ export interface KasbonEntry {
   createdAt: string;
 }
 
+export interface LicenseRecord {
+  code: string;
+  deviceId: string;
+  buyerName?: string;
+  maxDevice: number;
+  activeCount: number;
+  activatedAt: string;
+  lastVerifiedAt: string;
+}
+
 export interface StoreSettings {
   storeName: string;
   storeAddress: string;
@@ -125,6 +135,7 @@ export interface StoreSettings {
   showLogoOnReceipt: boolean;
   printerWidth: 58 | 80;
   deviceId: string;
+  license?: LicenseRecord | null;
   soundEnabled: boolean;
   businessType: BusinessType;
   categories: string[];

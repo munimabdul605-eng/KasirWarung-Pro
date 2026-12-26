@@ -19,12 +19,15 @@ import {
   X,
 } from 'lucide-react';
 import { compressImageFile } from '../core/imageCompress.ts';
+import { formatLicenseSummary } from '../core/license.ts';
 import { saveOrDownloadTextFile } from '../core/nativeBridge.ts';
 import { formatDateTimeID, validateBackupPayload } from '../core/pos.ts';
 import { WARUNG_FEATURES } from '../data/seed.ts';
+import type { ClearDataScope } from '../db.ts';
 import {
   PRODUCT_CATEGORIES,
   type BackupPayload,
+  type LicenseRecord,
   type StoreSettings,
 } from '../types.ts';
 import { ModalDialog } from './ModalDialog.tsx';
@@ -41,20 +44,58 @@ const SECTION_TITLES: Record<SettingsSection, string> = {
 
 interface SettingsViewProps {
   settings: StoreSettings;
+  licenseInfo?: LicenseRecord | null;
   onSaveSettings: (next: StoreSettings) => Promise<void>;
   onExportBackup: () => Promise<BackupPayload>;
   onRestoreBackup: (payload: BackupPayload) => Promise<void>;
+  onClearData: (scope: ClearDataScope) => Promise<void>;
   onResetDemo: () => Promise<void>;
+  onDeactivateLicense?: () => Promise<void>;
   onNotify: (msg: string) => void;
   registerBackHandler?: (fn: (() => boolean) | null) => void;
 }
 
+type DataConfirmAction = 'operations' | 'all' | 'demo' | 'deactivate';
+
+const DATA_CONFIRM_COPY: Record<
+  DataConfirmAction,
+  { title: string; body: string; cta: string; toast: string }
+> = {
+  operations: {
+    title: 'Hapus Transaksi & Kasbon?',
+    body: 'Semua riwayat penjualan, laporan, catatan kasbon, dan antrean akan dihapus. Daftar produk dan profil toko tetap aman.',
+    cta: 'Ya, Bersihkan',
+    toast: 'Transaksi & kasbon dibersihkan.',
+  },
+  all: {
+    title: 'Kosongkan Semua Data?',
+    body: 'Seluruh produk, transaksi, kasbon, dan antrean akan dikosongkan ke 0 untuk serah terima ke klien. Pengaturan toko tetap aman.',
+    cta: 'Ya, Kosongkan',
+    toast: 'Semua data dikosongkan. Siap mulai dari nol.',
+  },
+  demo: {
+    title: 'Muat Ulang Data Demo?',
+    body: 'Seluruh data saat ini akan diganti dengan 14 produk contoh dan pelanggan kasbon demo.',
+    cta: 'Ya, Muat Demo',
+    toast: 'Data demo dimuat ulang.',
+  },
+  deactivate: {
+    title: 'Lepas Lisensi Perangkat Ini?',
+    body: 'Slot perangkat ini akan dilepas dari kode lisensi agar bisa dipakai di HP lain. Data produk & transaksi lokal tidak dihapus.',
+    cta: 'Ya, Lepas Lisensi',
+    toast: 'Lisensi dilepas dari perangkat ini.',
+  },
+};
+
 export function SettingsView({
   settings,
+  licenseInfo,
   onSaveSettings,
   onExportBackup,
   onRestoreBackup,
+  onClearData,
   onResetDemo,
+  onDeactivateLicense,
   onNotify,
   registerBackHandler,
 }: SettingsViewProps) {
@@ -62,7 +103,8 @@ export function SettingsView({
   const [form, setForm] = useState<StoreSettings>(settings);
   const [newCategory, setNewCategory] = useState('');
   const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
-  const [resetOpen, setResetOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<DataConfirmAction | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const qrisInputRef = useRef<HTMLInputElement>(null);
@@ -217,7 +259,7 @@ export function SettingsView({
     const payload = await onExportBackup();
     const stamp = new Date().toISOString().slice(0, 10);
     const res = await saveOrDownloadTextFile(
-      `backup-kasirwarung-${stamp}.json`,
+      `backup-tera-${stamp}.json`,
       JSON.stringify(payload, null, 2),
       'application/json'
     );
@@ -281,7 +323,7 @@ export function SettingsView({
     {
       id: 'data',
       title: 'Data & Perangkat',
-      summary: `Cadangan JSON · ${settings.deviceId}`,
+      summary: 'Cadangan JSON, bersihkan & reset',
       icon: Database,
     },
   ];
@@ -698,15 +740,36 @@ export function SettingsView({
                     <strong className="block text-base font-extrabold tracking-wider tabular-nums truncate">
                       {settings.deviceId}
                     </strong>
+                    {licenseInfo ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center rounded-full bg-[#C7FF2E]/15 text-[#C7FF2E] px-2.5 py-0.5 text-[10px] font-bold">
+                          {formatLicenseSummary(licenseInfo)}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#C9D0D6]/75">
+                          {licenseInfo.code}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer shrink-0"
-                  onClick={() => void handleCopyDeviceId()}
-                >
-                  <Copy size={14} /> Salin
-                </button>
+                <div className="flex flex-col gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3.5 rounded-full bg-[#C7FF2E] hover:bg-[#B8F020] text-[#0A0A0A] text-xs font-extrabold cursor-pointer"
+                    onClick={() => void handleCopyDeviceId()}
+                  >
+                    <Copy size={13} /> Salin
+                  </button>
+                  {licenseInfo && onDeactivateLicense ? (
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center min-h-[30px] px-3 rounded-full bg-[#1D2024] border border-[#C9D0D6]/20 hover:bg-[#262A2F] text-[#F7F7F1] text-[10px] font-bold cursor-pointer"
+                      onClick={() => setConfirmAction('deactivate')}
+                    >
+                      Lepas Lisensi
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
               <div className="rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 sm:p-5 space-y-3">
@@ -743,22 +806,71 @@ export function SettingsView({
                 </div>
               </div>
 
-              <div className="rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-[24px] bg-[#EAECE8] dark:bg-[#141618] border border-[#C9D0D6]/55 dark:border-[#C9D0D6]/15 p-4 sm:p-5 space-y-3">
                 <div>
                   <h2 className="text-sm font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
-                    Reset Data Demo
+                    Bersihkan &amp; Reset Data
                   </h2>
                   <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75 mt-0.5">
-                    Hapus data saat ini dan kembalikan ke 14 produk contoh.
+                    Pilih tingkat pembersihan sebelum serah terima ke klien atau simulasi ulang.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#FEE2E2]/80 text-[#DC2626] dark:bg-rose-500/15 dark:text-rose-300 text-xs font-bold cursor-pointer"
-                  onClick={() => setResetOpen(true)}
-                >
-                  <RotateCcw size={14} /> Reset Demo
-                </button>
+
+                <div className="divide-y divide-[#C9D0D6]/55 dark:divide-[#C9D0D6]/15 rounded-[18px] bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/45 dark:border-[#C9D0D6]/10 px-3.5">
+                  <div className="py-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <strong className="block text-xs font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
+                        Hapus Transaksi &amp; Kasbon
+                      </strong>
+                      <span className="block text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75">
+                        Hapus riwayat penjualan, laporan, kasbon &amp; antrean. Produk &amp; profil toko tetap aman.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white dark:bg-[#141618] border border-[#DC2626]/35 text-[#DC2626] dark:text-rose-300 hover:bg-[#FEE2E2]/40 text-xs font-bold cursor-pointer"
+                      onClick={() => setConfirmAction('operations')}
+                    >
+                      <Trash2 size={13} /> Bersihkan
+                    </button>
+                  </div>
+
+                  <div className="py-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <strong className="block text-xs font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
+                        Kosongkan Semua (Mulai dari Nol)
+                      </strong>
+                      <span className="block text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75">
+                        Hapus semua produk, transaksi, kasbon &amp; antrean untuk serah terima ke klien. Pengaturan toko tetap aman.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-[#DC2626] hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                      onClick={() => setConfirmAction('all')}
+                    >
+                      <Trash2 size={13} /> Kosongkan
+                    </button>
+                  </div>
+
+                  <div className="py-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <strong className="block text-xs font-extrabold text-[#0A0A0A] dark:text-[#F7F7F1]">
+                        Muat Data Demo
+                      </strong>
+                      <span className="block text-[11px] text-[#6F7780] dark:text-[#C9D0D6]/75">
+                        Ganti data saat ini dengan 14 produk &amp; contoh kasbon untuk simulasi.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full bg-white dark:bg-[#141618] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-[#0A0A0A] dark:text-[#F7F7F1] text-xs font-bold cursor-pointer"
+                      onClick={() => setConfirmAction('demo')}
+                    >
+                      <RotateCcw size={13} /> Muat Demo
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           ) : null}
@@ -805,38 +917,58 @@ export function SettingsView({
       </ModalDialog>
 
       <ModalDialog
-        open={resetOpen}
-        title="Reset Data Demo?"
-        onClose={() => setResetOpen(false)}
+        open={Boolean(confirmAction)}
+        title={confirmAction ? DATA_CONFIRM_COPY[confirmAction].title : 'Konfirmasi'}
+        onClose={() => {
+          if (!confirmBusy) setConfirmAction(null);
+        }}
         size="sm"
       >
-        <div className="space-y-4">
-          <p className="text-sm">
-            Seluruh transaksi, kasbon, dan produk saat ini akan dihapus dan dikembalikan
-            ke 14 produk contoh.
-          </p>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-sm font-semibold cursor-pointer"
-              onClick={() => setResetOpen(false)}
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              className="min-h-[40px] px-5 rounded-full bg-[#DC2626] hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
-              onClick={async () => {
-                await onResetDemo();
-                setResetOpen(false);
-                onNotify('Data demo di-reset.');
-              }}
-            >
-              Ya, Reset
-            </button>
+        {confirmAction ? (
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed">
+              {DATA_CONFIRM_COPY[confirmAction].body}
+            </p>
+            <p className="text-xs text-[#6F7780] dark:text-[#C9D0D6]/75">
+              Tips: Unduh cadangan JSON terlebih dahulu jika data masih diperlukan.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                autoFocus
+                disabled={confirmBusy}
+                className="min-h-[40px] px-4 rounded-full bg-white dark:bg-[#1D2024] border border-[#C9D0D6]/65 dark:border-[#C9D0D6]/15 text-sm font-semibold cursor-pointer disabled:opacity-50"
+                onClick={() => setConfirmAction(null)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                className="min-h-[40px] px-5 rounded-full bg-[#DC2626] hover:bg-rose-700 text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                onClick={async () => {
+                  const action = confirmAction;
+                  setConfirmBusy(true);
+                  try {
+                    if (action === 'demo') {
+                      await onResetDemo();
+                    } else if (action === 'deactivate') {
+                      await onDeactivateLicense?.();
+                    } else {
+                      await onClearData(action);
+                    }
+                    setConfirmAction(null);
+                    onNotify(DATA_CONFIRM_COPY[action].toast);
+                  } finally {
+                    setConfirmBusy(false);
+                  }
+                }}
+              >
+                {confirmBusy ? 'Memproses...' : DATA_CONFIRM_COPY[confirmAction].cta}
+              </button>
+            </div>
           </div>
-        </div>
+        ) : null}
       </ModalDialog>
     </div>
   );
