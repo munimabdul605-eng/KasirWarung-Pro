@@ -512,19 +512,83 @@ export function formatReceiptText(
   return lines.join('\n');
 }
 
+/** Konversi piksel RGBA ke perintah raster 1-bit ESC/POS (GS v 0) rata tengah dengan komposit putih & dithering. */
+export function encodeRgbaToEscPosRaster(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  threshold = 170
+): Uint8Array {
+  const safeW = Math.max(1, Math.floor(width));
+  const safeH = Math.max(1, Math.floor(height));
+  const widthBytes = Math.ceil(safeW / 8);
+
+  const gray = new Float32Array(safeW * safeH);
+  for (let i = 0; i < safeW * safeH; i++) {
+    const idx = i * 4;
+    const alpha = (rgba[idx + 3] ?? 0) / 255;
+    const lum =
+      0.299 * (rgba[idx] ?? 255) +
+      0.587 * (rgba[idx + 1] ?? 255) +
+      0.114 * (rgba[idx + 2] ?? 255);
+    gray[i] = 255 * (1 - alpha) + lum * alpha;
+  }
+
+  const bitmap = new Uint8Array(widthBytes * safeH);
+  for (let y = 0; y < safeH; y++) {
+    for (let x = 0; x < safeW; x++) {
+      const idx = y * safeW + x;
+      const oldVal = gray[idx];
+      const isBlack = oldVal < threshold;
+      const newVal = isBlack ? 0 : 255;
+      const err = oldVal - newVal;
+
+      if (isBlack) {
+        bitmap[y * widthBytes + (x >> 3)] |= 1 << (7 - (x & 7));
+      }
+
+      if (x + 1 < safeW) gray[idx + 1] += err * (7 / 16);
+      if (y + 1 < safeH) {
+        if (x > 0) gray[(y + 1) * safeW + (x - 1)] += err * (3 / 16);
+        gray[(y + 1) * safeW + x] += err * (5 / 16);
+        if (x + 1 < safeW) gray[(y + 1) * safeW + (x + 1)] += err * (1 / 16);
+      }
+    }
+  }
+
+  const header = [
+    0x1b, 0x61, 0x01,
+    0x1d, 0x76, 0x30, 0x00,
+    widthBytes & 0xff,
+    (widthBytes >> 8) & 0xff,
+    safeH & 0xff,
+    (safeH >> 8) & 0xff,
+  ];
+  const trailer = [0x0a, 0x1b, 0x61, 0x00];
+  const out = new Uint8Array(header.length + bitmap.length + trailer.length);
+  out.set(header, 0);
+  out.set(bitmap, header.length);
+  out.set(trailer, header.length + bitmap.length);
+  return out;
+}
+
 export function buildEscPosBytes(
   tx: SaleTransaction,
-  settings: StoreSettings
+  settings: StoreSettings,
+  headerLogoRaster?: Uint8Array | null
 ): Uint8Array {
   const receipt = formatReceiptText(tx, settings, false) + '\n';
   const encoder = new TextEncoder();
   const body = encoder.encode(receipt);
   const feed = encoder.encode('\n\n\n');
-  // ESC @ (init), body UTF-8/ASCII, GS v 0 Tera logotype raster, feed & GS V 66 0 (partial cut)
+  const logoBytes =
+    headerLogoRaster && headerLogoRaster.length > 0 ? headerLogoRaster : null;
+  // ESC @ (init), optional store logo raster, body UTF-8/ASCII, GS v 0 Tera logotype raster, feed & GS V 66 0 (partial cut)
   const init = new Uint8Array([0x1b, 0x40]);
   const cut = new Uint8Array([0x1d, 0x56, 0x42, 0x00]);
   const out = new Uint8Array(
     init.length +
+      (logoBytes ? logoBytes.length : 0) +
       body.length +
       TERA_LOGOTYPE_ESCPOS_RASTER.length +
       feed.length +
@@ -533,6 +597,10 @@ export function buildEscPosBytes(
   let offset = 0;
   out.set(init, offset);
   offset += init.length;
+  if (logoBytes) {
+    out.set(logoBytes, offset);
+    offset += logoBytes.length;
+  }
   out.set(body, offset);
   offset += body.length;
   out.set(TERA_LOGOTYPE_ESCPOS_RASTER, offset);

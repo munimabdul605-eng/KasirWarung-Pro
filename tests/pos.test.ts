@@ -21,6 +21,7 @@ import {
   computeReportStats,
   computeScannerBox,
   deductStockForSale,
+  encodeRgbaToEscPosRaster,
   formatNominalInput,
   formatReceiptText,
   generateDeviceId,
@@ -258,6 +259,72 @@ test('formatReceiptText & buildEscPosBytes: 58mm/80mm widths and ESC/POS header'
     bitmapSlice.some((b) => b !== 0),
     'Embedded Tera logotype raster bitmap should contain non-zero pixels'
   );
+});
+
+test('encodeRgbaToEscPosRaster & buildEscPosBytes: embeds store logo raster at top when provided', () => {
+  // 16x2 RGBA: left 8px opaque black, right 8px transparent
+  const rgba = new Uint8ClampedArray(16 * 2 * 4);
+  for (let y = 0; y < 2; y++) {
+    for (let x = 0; x < 8; x++) {
+      const idx = (y * 16 + x) * 4;
+      rgba[idx] = 0;
+      rgba[idx + 1] = 0;
+      rgba[idx + 2] = 0;
+      rgba[idx + 3] = 255;
+    }
+  }
+
+  const raster = encodeRgbaToEscPosRaster(rgba, 16, 2);
+  assert.deepEqual(
+    Array.from(raster.slice(0, 11)),
+    [0x1b, 0x61, 0x01, 0x1d, 0x76, 0x30, 0x00, 2, 0, 2, 0]
+  );
+  assert.deepEqual(Array.from(raster.slice(11, 15)), [0xff, 0x00, 0xff, 0x00]);
+  assert.deepEqual(Array.from(raster.slice(15)), [0x0a, 0x1b, 0x61, 0x00]);
+
+  const productMap = new Map(SEED_PRODUCTS.map((p) => [p.id, p]));
+  const items = buildSaleItems(
+    [{ productId: 'prod-indomie-goreng', unitMode: 'base', qty: 1 }],
+    productMap,
+    'retail'
+  );
+  const tx: SaleTransaction = {
+    id: 'tx-logo',
+    receiptNo: 'KW-20261227-0001',
+    createdAt: '2026-12-27T01:00:00.000Z',
+    items,
+    subtotal: 3500,
+    wholesaleSavings: 0,
+    discount: 0,
+    total: 3500,
+    totalProfit: 500,
+    paymentMethod: 'cash',
+    cashReceived: 5000,
+    changeAmount: 1500,
+  };
+
+  const withLogo = buildEscPosBytes(tx, DEFAULT_SETTINGS, raster);
+  assert.equal(withLogo[0], 0x1b);
+  assert.equal(withLogo[1], 0x40);
+  // Header logo raster sits right after ESC @ (index 2), before receipt text
+  assert.deepEqual(
+    Array.from(withLogo.slice(2, 2 + raster.length)),
+    Array.from(raster)
+  );
+  // Footer Tera logotype still appears after header logo & text
+  let secondGsVIdx = -1;
+  for (let i = 2 + raster.length; i <= withLogo.length - 6; i++) {
+    if (
+      withLogo[i] === 0x1d &&
+      withLogo[i + 1] === 0x76 &&
+      withLogo[i + 2] === 0x30 &&
+      withLogo[i + 3] === 0x00
+    ) {
+      secondGsVIdx = i;
+      break;
+    }
+  }
+  assert.ok(secondGsVIdx > 2 + raster.length);
 });
 
 test('sanitizeIndoPhone & WhatsApp URL builders', () => {
